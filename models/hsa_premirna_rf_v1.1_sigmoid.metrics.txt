@@ -1,0 +1,21 @@
+Model Version: v1.1
+Accuracy: 0.9745
+ROC AUC: 0.9921
+PR AUC (Average Precision): 0.9472
+Brier Score: 0.0220
+Decision Threshold: 0.2742
+
+Confusion Matrix:
+[[787  13]
+ [ 10  93]]
+
+Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.99      0.98      0.99       800
+           1       0.88      0.90      0.89       103
+
+    accuracy                           0.97       903
+   macro avg       0.93      0.94      0.94       903
+weighted avg       0.97      0.97      0.97       903
+

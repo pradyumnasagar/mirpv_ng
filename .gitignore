@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+refs/genome/
+benchmark/runs/
+benchmark/data/*.fastq.gz
+benchmark/data/*.truth.tsv
+figures/.cache_features.pkl
+results/
+web/results/*
+!web/results/.keep
+web/uploads/*
+!web/uploads/.keep
+.env

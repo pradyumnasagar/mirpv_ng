@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+results/*
+!results/.keep
+uploads/*
+!uploads/.keep
+.env
