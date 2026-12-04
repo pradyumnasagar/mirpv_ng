@@ -945,6 +945,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sample label (default: derived from BAM filename)")
     s135.set_defaults(func=cmd_confirm_mature)
 
+    # ------ Stage 11.5: multi-copy family candidates (separate report) -----
+    smc = sub.add_parser("multicopy",
+        help="Multi-copy family candidates: pool reads over near-identical genomic copies (separate report, main calls unchanged)")
+    smc.add_argument("--bowtie-txt", required=True, help="Stage 1 bowtie text output (01/<sample>.bowtie.txt)")
+    smc.add_argument("--genome-fasta", required=True)
+    smc.add_argument("--model", required=True)
+    smc.add_argument("--strict-finalists-tsv", default=None)
+    smc.add_argument("--outdir", required=True)
+    smc.add_argument("--max-copies", type=int, default=10)
+    smc.add_argument("--min-depth", type=int, default=10)
+    smc.add_argument("--min-5p-frac", type=float, default=0.5)
+    smc.add_argument("--reads-only-depth", type=int, default=20)
+    smc.add_argument("--high", type=float, default=0.65)
+    smc.add_argument("--possible", type=float, default=0.274)
+    smc.set_defaults(func=lambda a: __import__("mirpv_ng.multicopy", fromlist=["run"]).run(a))
+
     # ------ Stage 13.6: read-based mature identification -----
     srm = sub.add_parser("read-mature",
         help="Stage 13.6: read-based mature/star identification for strict finalists (dominant arm, modal 5' end)")
