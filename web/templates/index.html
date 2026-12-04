@@ -27,14 +27,14 @@
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { background:#eef2f7; }
   td.seq { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; max-width: 360px; }
-  .yes { color: var(--ok); font-weight:600; } .no { color: var(--no); }
+  .yes { color: var(--ok); font-weight:600; } .maybe { color:#b7791f; font-weight:600; } .no { color: var(--no); }
   footer { color: var(--muted); font-size: 13px; padding-bottom: 30px; }
 </style>
 </head>
 <body>
 <header>
   <h1>miRPV-NG: pre-miRNA scoring (sequence-only mode)</h1>
-  <p class="sub">Scores candidate precursor sequences with the miRPV-NG v1.1 random-forest model, the same model and features as the command-line <code>score-fasta</code> and the sRNA-seq pipeline. The model was trained on human (MirGeneDB) precursors.</p>
+  <p class="sub">Scores candidate precursor sequences with the miRPV-NG {{ version }} random-forest model, the same model and features as the command-line <code>score-fasta</code> and the sRNA-seq pipeline. The model was trained on human (MirGeneDB) precursors.</p>
 </header>
 <main>
   <section>
@@ -54,7 +54,7 @@
   </section>
   <section id="results" hidden>
     <h2>2. Results</h2>
-    <p class="hint">A sequence is called pre-miRNA when its RF score is at least {{ threshold }}, the same cutoff the sRNA-seq pipeline uses for novel calls. Positions are 1-based within your input sequence. Mature-position predictions are experimental: on miRBase stem-loops they are often shifted by a few nucleotides or placed on the wrong arm.</p>
+    <p class="hint">Labels: <b>High-confidence pre-miRNA</b> = score ≥ {{ high }} (the cutoff the sRNA-seq pipeline uses for novel calls); <b>Possible pre-miRNA</b> = {{ possible }}–{{ high }} (above the model's decision threshold, the same as the command-line <code>pred_label</code>; may not be a true miRNA); <b>Unlikely to be a pre-miRNA</b> = below {{ possible }}. The model was trained on Drosha/Dicer-trimmed precursors (~60 nt): long flanks lower the score. Positions are 1-based within your input sequence. Mature-position predictions are experimental: on miRBase stem-loops they are often shifted by a few nucleotides or placed on the wrong arm.</p>
     <div class="row"><a id="download" href="#"><button type="button" class="secondary">Download TSV</button></a></div>
     <div style="overflow-x:auto; margin-top:10px">
       <table>
@@ -65,7 +65,7 @@
   </section>
 </main>
 <footer>
-  miRPV-NG v1.1 · source code and models: <a href="https://github.com/pradyumnasagar/mirpv_ng">github.com/pradyumnasagar/mirpv_ng</a>.
+  miRPV-NG {{ version }} (classifier v1.1, mature ranker v4) · source code and models: <a href="https://github.com/pradyumnasagar/mirpv_ng">github.com/pradyumnasagar/mirpv_ng</a>.
   Uploaded sequences are used only to compute the results shown and are deleted after 24 hours.
 </footer>
 <script>
@@ -121,7 +121,8 @@ async function poll(jobId) {
 function show(jobId, rows) {
   $("download").href = "/api/result/" + jobId + ".tsv";
   $("tbody").innerHTML = rows.map((r) => {
-    const call = r.call === "pre-miRNA" ? `<span class="yes">pre-miRNA</span>` : `<span class="no">${esc(r.call)}</span>`;
+    const cls = r.call.startsWith("High") ? "yes" : (r.call.startsWith("Possible") ? "maybe" : "no");
+    const call = `<span class="${cls}">${esc(r.call)}</span>`;
     const hp = r.hairpin_start ? `${esc(r.hairpin_start)}–${esc(r.hairpin_end)}` : "";
     const mat = r.mature_arm ? `${esc(r.mature_arm)}, ${esc(r.mature_start)}–${esc(r.mature_end)}` : "";
     return `<tr><td>${esc(r.input_id)}</td><td>${esc(r.length)}</td><td>${esc(r.rf_score)}</td><td>${call}</td>` +

@@ -24,15 +24,25 @@ BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
 RESULTS_DIR = BASE_DIR / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
-PREMIRNA_MODEL = MODELS_DIR / "default_premirna_model.pkl"
-MATURE_MODEL = MODELS_DIR / "default_mature_model.pkl"
+PREMIRNA_MODEL = MODELS_DIR / "hsa_premirna_rf_v1.1_sigmoid.pkl"       # miRPV-NG classifier v1.1
+MATURE_MODEL = MODELS_DIR / "hsa_mature_xgbrank_len18_26_v4.pkl"      # mature-position ranker v4
+MODEL_VERSION = "v1.1"
 EXAMPLES = json.loads((BASE_DIR / "examples.json").read_text())
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_SEQS = 2000
 MAX_SEQ_LEN = 5000
 ALLOWED_EXT = (".fa", ".fasta", ".fas", ".fna")
-CALL_THRESHOLD = 0.65          # same Novel-High cutoff as the sRNA-seq pipeline
+HIGH_CUTOFF = 0.65      # pipeline Novel-High cutoff
+POSSIBLE_CUTOFF = 0.274  # model decision threshold (max F1 on the calibration split); CLI pred_label
+
+
+def label(score: float) -> str:
+    if score >= HIGH_CUTOFF:
+        return "High-confidence pre-miRNA"
+    if score >= POSSIBLE_CUTOFF:
+        return "Possible pre-miRNA"
+    return "Unlikely to be a pre-miRNA"
 VALID = set("ACGUN")
 
 app = Flask(__name__)
@@ -115,10 +125,10 @@ def _run(job_id: str, records, want_mature: bool):
                 best = max(out, key=lambda r: (float(r.get("rf_score", 0) or 0), int(r.get("length", 0))))
                 s, e = int(best["start"]), int(best["end"])
                 score = float(best["rf_score"])
-                row.update(rf_score=round(score, 4), call="pre-miRNA" if score >= CALL_THRESHOLD else "not pre-miRNA",
+                row.update(rf_score=round(score, 4), call=label(score),
                            hairpin_start=s + 1, hairpin_end=e, hairpin_len=e - s, mfe=best.get("mfe", ""),
                            dotbracket=best.get("dotbracket", ""), hairpin_seq=seq[s:e])
-                if want_mature and ranker is not None and score >= CALL_THRESHOLD and e - s >= 40:
+                if want_mature and ranker is not None and score >= POSSIBLE_CUTOFF and e - s >= 40:
                     pred = ranker.predict_top1(seq[s:e], lengths=(18, 19, 20, 21, 22, 23, 24), max_per_arm=40,
                                                min_paired_context=4, loop_buffer=0, fallback_loop_buffer=10,
                                                fallback_max_per_arm=160, fallback_min_paired_context=0)
@@ -127,7 +137,7 @@ def _run(job_id: str, records, want_mature: bool):
                                    mature_end=int(pred["end"]), mature_seq=pred["mature_seq"],
                                    mature_score=round(float(pred["score"]), 4))
             else:
-                row.update(rf_score="", call="no hairpin found")
+                row.update(rf_score="", call="No hairpin found")
             rows.append(row)
         path = RESULTS_DIR / f"{job_id}.tsv"
         with path.open("w", newline="") as f:
@@ -140,13 +150,13 @@ def _run(job_id: str, records, want_mature: bool):
 
 @app.route("/")
 def index():
-    return render_template("index.html", examples=EXAMPLES, threshold=CALL_THRESHOLD,
+    return render_template("index.html", examples=EXAMPLES, high=HIGH_CUTOFF, possible=POSSIBLE_CUTOFF, version=MODEL_VERSION,
                            max_mb=MAX_UPLOAD_BYTES // (1024 * 1024), max_seqs=MAX_SEQS, max_len=MAX_SEQ_LEN)
 
 
 @app.route("/api/health")
 def health():
-    return jsonify(ok=True, model=PREMIRNA_MODEL.name)
+    return jsonify(ok=True, model=PREMIRNA_MODEL.name, version=MODEL_VERSION, mature_model=MATURE_MODEL.name)
 
 
 @app.route("/api/score", methods=["POST"])
