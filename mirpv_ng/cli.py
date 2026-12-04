@@ -917,6 +917,8 @@ def build_parser() -> argparse.ArgumentParser:
     s12.add_argument("--sample-id", default=None)
     s12.add_argument("--rnafold", default="RNAfold")
     s12.add_argument("--threads", type=int, default=4)
+    s12.add_argument("--genome-fasta", default=None,
+                     help="fetch hairpins for finalists without a padded candidate sequence (early-confirmed known peaks)")
     s12.set_defaults(func=cmd_finalists_to_struct)
     
     

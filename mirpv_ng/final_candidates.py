@@ -4,6 +4,14 @@ import csv
 import json
 from pathlib import Path
 
+def _to_int(v):
+    """pad is "NA" for early-confirmed known peaks that have no padded candidate window."""
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return 0
+
+
 def run_final_candidates(args):
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -25,7 +33,7 @@ def run_final_candidates(args):
             cid = row["candidate_id"]
             struct_data[cid] = {
                 "seq": row.get("seq", ""),
-                "pad": int(row.get("pad", 0)) if row.get("pad") else 0
+                "pad": _to_int(row.get("pad"))
             }
 
     # ---------------------------\
@@ -72,7 +80,7 @@ def run_final_candidates(args):
             
             # Get Structural Context
             seq = row.get("seq", "")
-            pad = int(row.get("pad", 0)) if row.get("pad") else 0
+            pad = _to_int(row.get("pad"))
 
             if cid in mature_by_id:
                 m = mature_by_id[cid]

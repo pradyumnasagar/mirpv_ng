@@ -18,6 +18,7 @@ Three replicate libraries of 5 million reads each. Positives are reads from the 
 | ShortStack 4.1.2 | miRBase | 0.578 | 1.000 | 0.732 | 5.7 min | 4.2 GB |
 | miRPV-NG v1.1 (held-out classifier) | none (de novo) | 0.495 | 0.973 | 0.656 | 6.6 min | 3.8 GB |
 | miRDeep2 | none | 0.939 | 0.949 | 0.944 | 32 min | 2.4 GB |
+| miRDeep\* v39, novel predictions only (reads.result minus known-miRNA calls) | none (de novo) | 0.831 | 0.907 | 0.868 | 115 min\* | 2.8 GB |
 | miPIE (Peace et al. 2019) | none | 0.831 | 0.950 | 0.886 | 34 min\* + miRDeep2 mapping | 0.3 GB |
 | ShortStack | none | 0.482 | 1.000 | 0.651 | 1.9 min | 4.2 GB |
 
@@ -64,3 +65,17 @@ Details are in `novel_targets/NOVEL_TARGETS_REPORT.md`.
 - Multi-copy family report (separate from main calls): 24 of 38 High families are real miRNAs on simulated data.
 - miRDeep\* is now scored on all three replicates (score > 0): sensitivity 0.965, precision 0.920, F1 0.942, about 115 min.
 - Still running: cervical (B) and HCT116 (C) comparisons.
+
+## Update: miRe2e added to the classifier comparison (D)
+
+miRe2e (pretrained "hsa" model, CPU) scored on the same 514 positives and 8,553 negatives. It scores fixed 100-nt windows, and the records here are 20-80 nt, so each record was centred in a 100-nt window padded with N. This padding is a handicap for miRe2e; it was not tuned. miRe2e's training data (miRBase human) may also overlap the positives, as for deepMiRGene, so its numbers are not a held-out estimate.
+
+| Tool | ROC-AUC | PR-AUC | Precision (cutoff 0.5) | Recall | False positives |
+|---|---|---|---|---|---|
+| miRPV-NG v1.1 (family held-out, cutoff 0.65) | 0.958 | 0.792 | 0.871 | 0.576 | 44 |
+| deepMiRGene | 0.960 | 0.575 | 0.069 | 0.998 | 6957 |
+| miRe2e (padded) | 0.895 | 0.530 | 0.374 | 0.691 | 594 |
+| mirDNN | 0.899 | 0.443 | 0.156 | 0.922 | 2556 |
+| MFE only | 0.941 | 0.419 | n/a | n/a | n/a |
+
+Script: classifier_cmp/run_mire2e.py; scores: classifier_cmp/pred_mire2e.txt.

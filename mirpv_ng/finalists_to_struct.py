@@ -126,6 +126,25 @@ def parse_rnafold_output(stdout: str) -> Tuple[str, float]:
 # function pays it once per 50 sequences (~50x amortization).
 
 
+_GENOME_CACHE = {}
+
+
+def _fetch_hairpin(genome_fasta, row):
+    """Hairpin sequence (5'->3' on the peak strand) from best_hp_start0/best_hp_end0; "" if unavailable."""
+    try:
+        import pysam
+        hs, he = int(row["best_hp_start0"]), int(row["best_hp_end0"])
+        if he <= hs:
+            return ""
+        G = _GENOME_CACHE.get(genome_fasta) or _GENOME_CACHE.setdefault(genome_fasta, pysam.FastaFile(genome_fasta))
+        seq = G.fetch(row["chrom"], hs, he).upper()
+    except Exception:
+        return ""
+    if row.get("strand") == "-":
+        seq = seq.translate(str.maketrans("ACGTN", "TGCAN"))[::-1]
+    return seq
+
+
 def run_finalists_to_struct(args: argparse.Namespace) -> int:
     strict_tsv = Path(args.strict_finalists_tsv)
     candidates_fa = Path(args.candidates_fa)
@@ -173,6 +192,10 @@ def run_finalists_to_struct(args: argparse.Namespace) -> int:
             if not seq:
                 # Attempt small recovery: sometimes IDs differ by whitespace
                 seq = fasta_map.get(seq_id.strip())
+            if not seq and getattr(args, "genome_fasta", None):
+                # Early-confirmed known peaks (best_pad=NA) never went through candidates-filter, so
+                # they have no padded candidate sequence. Fetch the hairpin region from the genome.
+                seq = _fetch_hairpin(args.genome_fasta, row)
             if not seq:
                 append_reject(
                     out_rejects,

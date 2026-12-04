@@ -71,7 +71,7 @@ if [[ -z "${LEGACY:-}" && -z "${NO_MULTICOPY:-}" ]]; then   # separate multi-cop
     --model $RF_MODEL --strict-finalists-tsv $OD/11/strict_finalists.tsv --outdir $OD/11/multicopy --threads $T; fi
 NF=$(python -c "import json;print(json.load(open('$OD/11/qc_stage11.json'))['strict_finalists'])")
 if [[ "$NF" == "0" ]]; then echo "No strict finalists; stopping after stage 11 ($OD/11)"; exit 0; fi
-run s12_struct python -m mirpv_ng.cli finalists-to-struct --strict-finalists-tsv $OD/11/strict_finalists.tsv --candidates-fa $CF --outdir $OD/12 --sample-id $S --threads $T
+run s12_struct python -m mirpv_ng.cli finalists-to-struct --strict-finalists-tsv $OD/11/strict_finalists.tsv --candidates-fa $CF --outdir $OD/12 --sample-id $S --threads $T --genome-fasta $GENOME_FASTA
 run s12m_mature python -m mirpv_ng.cli predict-mature --mature-model $MATURE_MODEL --fasta $OD/12/candidates_struct.fa --out $OD/12m/mature.tsv \
   --rnafold-bin RNAfold --lengths 18,19,20,21,22,23,24 --max-per-arm 40 --min-paired-context 4 --loop-buffer 0 \
   --fallback-loop-buffer 10 --fallback-max-per-arm 160 --fallback-min-paired-context 0
