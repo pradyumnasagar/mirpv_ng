@@ -45,6 +45,36 @@ def shortstack(run, out):
         rows.append([r["Chrom"], int(r["Start"]) - 1, int(r["End"]), r["Strand"], 1.0, "MIRNA_Y"])
     w(rows, out)
 
+def mipie(run, out, col=2):
+    """miPIE: <miRDeep2 run>/OURMETHOD.results (id, p_class0, p_class1) + tmp/precursors.coords.
+    All scored candidates are written with their score; threshold at evaluation time (default 0.5)."""
+    import glob as _g
+    rd = sorted(_g.glob(f"{run}/mirdeep_runs/run_*"))[-1]
+    coords = {}
+    for ln in open(f"{rd}/tmp/precursors.coords"):
+        f = ln.split()
+        if len(f) >= 4: coords[f[0].lstrip(">")] = (f[1], int(f[2]), int(f[3]))
+    rows = []
+    for ln in open(f"{rd}/OURMETHOD.results"):
+        pid, p0, p1 = ln.split()[:3]
+        if pid not in coords: continue
+        st, s, e = coords[pid]
+        rows.append([pid.rsplit("_", 1)[0], s, e, st, float(p1 if col == 2 else p0), "miPIE"])
+    w(rows, out)
+
+def mirdeepstar(run, out):
+    """miRDeep*: <run>/*.result (miR_ID, score, chr, strand, hairPin_loci start-end, ...); all candidates with score."""
+    import glob as _g
+    rows = []
+    for f in _g.glob(f"{run}/*.result"):
+        for r in csv.DictReader(open(f), delimiter="\t"):
+            try:
+                s, e = r["hairPin_loci"].split("-"); sc = float(r["score"])
+            except (KeyError, ValueError):
+                continue
+            rows.append([r["chr"], int(s) - 1, int(e), r["strand"], sc, r["miR_ID"]])
+    w(rows, out)
+
 if __name__ == "__main__":
     tool, run, out = sys.argv[1:4]
-    {"mirpv": mirpv, "mirpv_all": lambda a, b: mirpv(a, b, True), "mirdeep2": mirdeep2, "shortstack": shortstack}[tool](run, out)
+    {"mirpv": mirpv, "mirpv_all": lambda a, b: mirpv(a, b, True), "mirdeep2": mirdeep2, "shortstack": shortstack, "mipie": mipie, "mirdeepstar": mirdeepstar, "mipie_p0": lambda a, b: mipie(a, b, 1)}[tool](run, out)
