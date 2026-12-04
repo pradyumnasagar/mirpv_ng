@@ -55,3 +55,12 @@ Details are in `novel_targets/NOVEL_TARGETS_REPORT.md`.
 ## Suggested response text
 
 "We benchmarked miRPV-NG against miRDeep2, miRDeep\*, miPIE and ShortStack on simulated small-RNA libraries with known ground truth, three replicates of 5 million reads (new Table X). With miRBase annotation supplied, miRPV-NG achieved the highest F1 (0.956; precision 0.976, sensitivity 0.937), against 0.943 for miRDeep2 and 0.942 for miRDeep\*, in 5.8 min per library versus 38 min and 115 min. We report wall time and peak memory for every tool. In annotation-free (de novo) mode, miRDeep2 (F1 0.944) and miPIE (0.886) recovered more novel precursors than miRPV-NG (0.656), whose de novo calls were the most precise (0.973). We state this as a limitation. At the classifier level, on 514 precursors and 8,553 unseen negatives, the miRPV-NG random forest achieved a PR-AUC of 0.792, compared with 0.575 for deepMiRGene and 0.443 for mirDNN. Benchmarks on our cervical libraries and on a public DROSHA/DICER-knockout dataset (GSE77989) are under way and will be included in the revised supplement."
+
+## Update 4 Dec 2026: Novel-1 / Novel-2, mature calls, multi-copy report
+
+- Novel-1 has 3,242 reads over all 20 cervical libraries (265 / 314 / 165 reads per million in NCE / CIN / SCC), 18 nt, sharp 5′ end, 4–10 genomic copies, no star reads. Novel-2 has 109 reads in three SCC libraries, no star reads. v1.1 pipeline-window scores: Novel-1 0.46, Novel-2 0.66.
+- Novel-1 reads are not reduced in HCT116 DROSHA or DICER knockouts (5–8 fold higher), while miR-21, miR-16 and let-7a fall 100–1,000 fold in DROSHA knockouts. Novel-2 is not expressed in HCT116. Wording: "repeat-derived small RNAs validated by qRT-PCR".
+- Read-based mature calls: correct arm 94.2% (simulated), 89.3% (cervical); exact 5′ end 92.4% and 85.9%. The sequence-only ranker is much weaker (arm 54%, exact 43%).
+- Multi-copy family report (separate from main calls): 24 of 38 High families are real miRNAs on simulated data.
+- miRDeep\* is now scored on all three replicates (score > 0): sensitivity 0.965, precision 0.920, F1 0.942, about 115 min.
+- Still running: cervical (B) and HCT116 (C) comparisons.
