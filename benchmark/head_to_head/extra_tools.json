@@ -1,0 +1,56 @@
+[
+ {
+  "run": "mirdeepstar",
+  "rep": 1,
+  "sens": 0.9655,
+  "prec": 0.9295,
+  "f1": 0.9472,
+  "wall_min": 96.5,
+  "rss_gb": 2.41
+ },
+ {
+  "run": "mirdeepstar",
+  "rep": 2,
+  "sens": 0.9679,
+  "prec": 0.9067,
+  "f1": 0.9363,
+  "wall_min": 138.7,
+  "rss_gb": 2.76
+ },
+ {
+  "run": "mirdeepstar",
+  "rep": 3,
+  "sens": 0.9604,
+  "prec": 0.9226,
+  "f1": 0.9411,
+  "wall_min": 109.8,
+  "rss_gb": 2.42
+ },
+ {
+  "run": "mipie_blind",
+  "rep": 1,
+  "sens": 0.8128,
+  "prec": 0.9534,
+  "f1": 0.8775,
+  "wall_min": 30.4,
+  "rss_gb": 0.31
+ },
+ {
+  "run": "mipie_blind",
+  "rep": 2,
+  "sens": 0.8099,
+  "prec": 0.9554,
+  "f1": 0.8767,
+  "wall_min": 34.9,
+  "rss_gb": 0.31
+ },
+ {
+  "run": "mipie_blind",
+  "rep": 3,
+  "sens": 0.8688,
+  "prec": 0.9418,
+  "f1": 0.9038,
+  "wall_min": 35.8,
+  "rss_gb": 0.31
+ }
+]

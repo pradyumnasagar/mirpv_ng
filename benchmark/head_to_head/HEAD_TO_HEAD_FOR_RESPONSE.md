@@ -14,14 +14,14 @@ Three replicate libraries of 5 million reads each. Positives are reads from the 
 |---|---|---|---|---|---|---|
 | **miRPV-NG v1.1** | miRBase/MirGeneDB | 0.937 | **0.976** | **0.956** | **5.8 min** | 3.8 GB |
 | miRDeep2 2.0.1.3 | miRBase | 0.937 | 0.949 | 0.943 | 38 min | 2.4 GB |
-| miRDeep\* v39 (1 replicate so far) | built-in miRBase | 0.966 | 0.930 | 0.947 | 96 min\* | 2.4 GB |
+| miRDeep\* v39 | built-in miRBase | 0.965 | 0.920 | 0.942 | 115 min\* | 2.8 GB |
 | ShortStack 4.1.2 | miRBase | 0.578 | 1.000 | 0.732 | 5.7 min | 4.2 GB |
 | miRPV-NG v1.1 (held-out classifier) | none (de novo) | 0.495 | 0.973 | 0.656 | 6.6 min | 3.8 GB |
 | miRDeep2 | none | 0.939 | 0.949 | 0.944 | 32 min | 2.4 GB |
 | miPIE (Peace et al. 2019) | none | 0.831 | 0.950 | 0.886 | 34 min\* + miRDeep2 mapping | 0.3 GB |
 | ShortStack | none | 0.482 | 1.000 | 0.651 | 1.9 min | 4.2 GB |
 
-Values are means over 3 replicates; the SD of F1 is ≤ 0.015 for every tool. For miRPV-NG the "none" row uses classifiers retrained without the test miRNAs' chromosomes and families.
+Values are means over 3 replicates (miRDeep2 and miRDeep\* calls with score > 0); the SD of F1 is ≤ 0.015 for every tool. For miRPV-NG the "none" row uses classifiers retrained without the test miRNAs' chromosomes and families.
 \* Timed while other jobs shared the machine, so the true time is shorter.
 
 Notes on the runs:
@@ -54,4 +54,4 @@ Details are in `novel_targets/NOVEL_TARGETS_REPORT.md`.
 
 ## Suggested response text
 
-"We benchmarked miRPV-NG against miRDeep2, miRDeep\*, miPIE and ShortStack on simulated small-RNA libraries with known ground truth, three replicates of 5 million reads (new Table X). With miRBase annotation supplied, miRPV-NG achieved the highest F1 (0.956; precision 0.976, sensitivity 0.937), against 0.943 for miRDeep2 and 0.947 for miRDeep\*, in 5.8 min per library versus 38 min and 96 min. We report wall time and peak memory for every tool. In annotation-free (de novo) mode, miRDeep2 (F1 0.944) and miPIE (0.886) recovered more novel precursors than miRPV-NG (0.656), whose de novo calls were the most precise (0.973). We state this as a limitation. At the classifier level, on 514 precursors and 8,553 unseen negatives, the miRPV-NG random forest achieved a PR-AUC of 0.792, compared with 0.575 for deepMiRGene and 0.443 for mirDNN. Benchmarks on our cervical libraries and on a public DROSHA/DICER-knockout dataset (GSE77989) are under way and will be included in the revised supplement."
+"We benchmarked miRPV-NG against miRDeep2, miRDeep\*, miPIE and ShortStack on simulated small-RNA libraries with known ground truth, three replicates of 5 million reads (new Table X). With miRBase annotation supplied, miRPV-NG achieved the highest F1 (0.956; precision 0.976, sensitivity 0.937), against 0.943 for miRDeep2 and 0.942 for miRDeep\*, in 5.8 min per library versus 38 min and 115 min. We report wall time and peak memory for every tool. In annotation-free (de novo) mode, miRDeep2 (F1 0.944) and miPIE (0.886) recovered more novel precursors than miRPV-NG (0.656), whose de novo calls were the most precise (0.973). We state this as a limitation. At the classifier level, on 514 precursors and 8,553 unseen negatives, the miRPV-NG random forest achieved a PR-AUC of 0.792, compared with 0.575 for deepMiRGene and 0.443 for mirDNN. Benchmarks on our cervical libraries and on a public DROSHA/DICER-knockout dataset (GSE77989) are under way and will be included in the revised supplement."
