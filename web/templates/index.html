@@ -1,898 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>miRPV-NG Web — Full Pipeline</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>miRPV-NG: pre-miRNA scoring</title>
 <style>
-:root{--bg:#0f1117;--surface:#1a1d2e;--surface2:#252840;--accent:#6366f1;--accent2:#22d3ee;--green:#10b981;--red:#ef4444;--purple:#7c3aed;--text:#e2e8f0;--muted:#94a3b8;--radius:12px;--shadow:0 4px 24px rgba(0,0,0,.4)}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;line-height:1.6}
-header{background:linear-gradient(135deg,#1e1b4b,#0f172a);padding:1.5rem 2rem;border-bottom:1px solid #2d3748;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-header h1{font-size:1.5rem;font-weight:700;color:var(--accent2)}
-header p{color:var(--muted);font-size:.9rem}
-.container{max-width:1200px;margin:0 auto;padding:1.5rem}
-
-/* ── Pipeline flow ──────────────────────── */
-.pipeline-flow{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
-.pipe-step{padding:.5rem 1rem;border-radius:var(--radius);background:var(--surface);border:1px solid #2d3748;color:var(--muted);font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:.4rem;transition:.3s}
-.pipe-step.active{border-color:var(--accent2);color:var(--accent2);box-shadow:0 0 12px rgba(34,211,238,.2)}
-.pipe-step.done{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.1)}
-.pipe-step.error{border-color:var(--red);color:var(--red)}
-.pipe-arrow{color:#475569;font-size:1.2rem}
-
-/* ── Cards ──────────────────────────────── */
-.card{background:var(--surface);border-radius:var(--radius);padding:1.2rem;box-shadow:var(--shadow);margin-bottom:1.2rem}
-.card h3{font-size:1rem;margin-bottom:.8rem;color:var(--accent2);display:flex;align-items:center;gap:.5rem}
-.card h4{font-size:.85rem;color:var(--muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.5px}
-
-/* ── Form elements ──────────────────────── */
-label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.3rem;font-weight:500}
-input,select,textarea{width:100%;padding:.6rem .8rem;background:var(--bg);border:1px solid #2d3748;border-radius:8px;color:var(--text);font-size:.9rem;transition:.2s;font-family:inherit}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
-textarea{resize:vertical;font-family:'Fira Code',monospace;font-size:.85rem}
-.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1.2rem;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:.9rem;transition:.2s;color:#fff}
-.btn-primary{background:var(--accent)}
-.btn-primary:hover{background:#4f46e5}
-.btn-primary:disabled{opacity:.5;cursor:not-allowed}
-.btn-success{background:var(--green)}
-.btn-success:hover{background:#059669}
-.btn-sm{padding:.4rem .8rem;font-size:.8rem}
-.btn-outline{background:transparent;border:1px solid #2d3748;color:var(--muted)}
-.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
-
-/* ── Email verify ───────────────────────── */
-.verify-row{display:flex;gap:.5rem;align-items:end;flex-wrap:wrap}
-.verify-row input{flex:1;min-width:200px}
-
-/* ── Tabs ───────────────────────────────── */
-.tabs{display:flex;gap:.5rem;margin-bottom:1rem;border-bottom:1px solid #2d3748;padding-bottom:0}
-.tab{padding:.6rem 1.2rem;border:none;background:none;color:var(--muted);cursor:pointer;font-weight:600;font-size:.9rem;border-bottom:2px solid transparent;transition:.2s}
-.tab:hover{color:var(--text)}
-.tab.active{color:var(--accent2);border-bottom-color:var(--accent2)}
-.tab-content{display:none}
-.tab-content.active{display:block}
-
-/* ── Options grid ───────────────────────── */
-.options-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin-bottom:1rem}
-.opt-item label{font-size:.8rem;color:var(--muted)}
-
-/* ── Progress ───────────────────────────── */
-.progress-bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin:.5rem 0}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .5s;width:0}
-.progress-text{font-size:.8rem;color:var(--muted);margin-top:.3rem}
-
-/* ── Results table ──────────────────────── */
-.tbl-wrap{overflow-x:auto;max-height:400px;overflow-y:auto;border-radius:8px;border:1px solid #2d3748}
-table{width:100%;border-collapse:collapse;font-size:.82rem;font-family:'Fira Code',monospace}
-thead{position:sticky;top:0;z-index:2}
-th{background:#252840;color:var(--accent2);padding:.5rem .6rem;text-align:left;cursor:pointer;white-space:nowrap;border-bottom:2px solid #2d3748;user-select:none}
-th:hover{background:#2d3748}
-td{padding:.4rem .6rem;border-bottom:1px solid #1e2235;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
-tr:hover td{background:rgba(99,102,241,.05)}
-.badge{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.75rem;font-weight:700}
-.badge-pos{background:rgba(16,185,129,.15);color:var(--green)}
-.badge-neg{background:rgba(239,68,68,.15);color:var(--red)}
-.badge-mid{background:rgba(245,158,11,.15);color:#f59e0b}
-
-/* ── Structure viewer ───────────────────── */
-.struct-card{background:var(--bg);border-radius:8px;padding:.8rem;margin:.5rem 0;border:1px solid #2d3748}
-.struct-card svg{max-width:100%;height:auto}
-.struct-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem}
-.struct-id{font-weight:700;color:var(--accent2);font-size:.9rem}
-
-/* ── Charts ─────────────────────────────── */
-.charts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
-.chart-box{background:var(--bg);border-radius:8px;padding:.8rem;border:1px solid #2d3748}
-canvas{max-height:250px}
-
-/* ── Download buttons ───────────────────── */
-.dl-row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
-
-/* ── Toggle ─────────────────────────────── */
-.toggle-row{display:flex;align-items:center;gap:.5rem;margin:.4rem 0}
-.toggle{position:relative;width:40px;height:22px;appearance:none;background:#2d3748;border-radius:11px;cursor:pointer;transition:.3s}
-.toggle:checked{background:var(--accent)}
-.toggle::before{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.3s}
-.toggle:checked::before{left:20px}
-
-/* ── Helpers ────────────────────────────── */
-.hidden{display:none!important}
-.mt-1{margin-top:.5rem}.mt-2{margin-top:1rem}
-.text-green{color:var(--green)}.text-red{color:var(--red)}.text-muted{color:var(--muted)}
-.text-sm{font-size:.85rem}
-.spinner{display:inline-block;width:16px;height:16px;border:2px solid #2d3748;border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.example-box{background:var(--surface2);border-radius:8px;padding:.6rem .8rem;cursor:pointer;border:1px solid #2d3748;transition:.2s;font-size:.85rem}
-.example-box:hover{border-color:var(--accent);color:var(--accent2)}
-.example-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.5rem;margin:.5rem 0}
+  :root { --ink:#1f2933; --muted:#616e7c; --line:#d9e2ec; --bg:#f7f9fb; --accent:#1d4e89; --ok:#1f7a4d; --no:#9b2c2c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 28px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:18px; margin-bottom:16px; }
+  textarea { width:100%; height:170px; font:13px/1.4 ui-monospace, Menlo, Consolas, monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .examples button { font-size:13px; padding:5px 10px; }
+  .hint { color:var(--muted); font-size:13px; }
+  #status { margin-top:10px; font-size:14px; }
+  .err { color: var(--no); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#eef2f7; }
+  td.seq { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; max-width: 360px; }
+  .yes { color: var(--ok); font-weight:600; } .no { color: var(--no); }
+  footer { color: var(--muted); font-size: 13px; padding-bottom: 30px; }
 </style>
 </head>
 <body>
-
 <header>
-  <div>
-    <h1>🧬 miRPV-NG Web</h1>
-    <p>Full pre-miRNA scoring, validation, and mature prediction pipeline</p>
-  </div>
+  <h1>miRPV-NG: pre-miRNA scoring (sequence-only mode)</h1>
+  <p class="sub">Scores candidate precursor sequences with the miRPV-NG v1.1 random-forest model, the same model and features as the command-line <code>score-fasta</code> and the sRNA-seq pipeline. The model was trained on human (MirGeneDB) precursors.</p>
 </header>
-
-<div class="container">
-
-<!-- ── Pipeline Flow ────────────────────── -->
-<div class="pipeline-flow" id="pipelineFlow">
-  <div class="pipe-step" id="ps1">① Verify Email</div>
-  <span class="pipe-arrow">→</span>
-  <div class="pipe-step" id="ps2">② Score Precursor</div>
-  <span class="pipe-arrow">→</span>
-  <div class="pipe-step" id="ps3">③ Validate Sequence</div>
-  <span class="pipe-arrow">→</span>
-  <div class="pipe-step" id="ps4">④ Predict Mature</div>
-  <span class="pipe-arrow">→</span>
-  <div class="pipe-step" id="ps5">⑤ Structure View</div>
-</div>
-
-<!-- ── Step 1: Verify ──────────────────── -->
-<div class="card" id="verifyCard">
-  <h3>📧 Step 1 — Verify Email</h3>
-  <div class="verify-row">
-    <div style="flex:2;min-width:220px">
-      <label>Your email</label>
-      <input type="email" id="email" placeholder="you@example.com" autocomplete="email"/>
+<main>
+  <section>
+    <h2>1. Input</h2>
+    <div class="row examples">
+      <span class="hint">Examples:</span>
+      {% for ex in examples %}<button type="button" class="secondary" data-i="{{ loop.index0 }}">{{ ex.name }}</button>{% endfor %}
     </div>
-    <div style="flex:0 0 auto">
-      <button class="btn btn-primary" onclick="sendCode()">Send Code</button>
+    <p class="hint">Paste sequences in FASTA format (T is converted to U), or upload a FASTA file (.fa, .fasta, .fas, .fna). Limits: {{ max_mb }} MB, {{ max_seqs }} sequences, {{ max_len }} nt per sequence. Longer sequences are scanned with sliding windows and the best hairpin is reported.</p>
+    <textarea id="fasta" placeholder="&gt;my_candidate&#10;UGGGAUGAGGUAGUAGGUUGUAUAGUUUUAGGGUCACACCCACCACUGGGAGAUAACUAUACAAUCUACUGUCUUUCCUA"></textarea>
+    <div class="row">
+      <input type="file" id="file" accept=".fa,.fasta,.fas,.fna">
+      <label><input type="checkbox" id="mature"> Also predict the mature miRNA position (experimental; see note in results)</label>
     </div>
-    <div style="flex:2;min-width:220px">
-      <label>Enter code (displayed below)</label>
-      <input type="text" id="code" placeholder="000000" maxlength="6"/>
+    <div class="row"><button id="run" type="button">Score sequences</button><button id="clear" type="button" class="secondary">Clear</button></div>
+    <div id="status" role="status"></div>
+  </section>
+  <section id="results" hidden>
+    <h2>2. Results</h2>
+    <p class="hint">A sequence is called pre-miRNA when its RF score is at least {{ threshold }}, the same cutoff the sRNA-seq pipeline uses for novel calls. Positions are 1-based within your input sequence. Mature-position predictions are experimental: on miRBase stem-loops they are often shifted by a few nucleotides or placed on the wrong arm.</p>
+    <div class="row"><a id="download" href="#"><button type="button" class="secondary">Download TSV</button></a></div>
+    <div style="overflow-x:auto; margin-top:10px">
+      <table>
+        <thead><tr><th>ID</th><th>Length</th><th>RF score</th><th>Call</th><th>Hairpin (start–end)</th><th>MFE</th><th>Structure</th><th>Mature (arm, start–end)</th><th>Mature sequence</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
     </div>
-    <div style="flex:0 0 auto">
-      <button class="btn btn-success" onclick="confirmCode()">Verify</button>
-    </div>
-  </div>
-  <p class="text-sm text-muted mt-1" id="verifyMsg">Enter your email and click "Send Code". The code appears below for testing purposes.</p>
-</div>
-
-<!-- ── Step 2: Input & Run ──────────────── -->
-<div class="card" id="runCard">
-  <h3>📥 Step 2 — Input Sequences</h3>
-
-  <label>Quick examples — click to load instantly</label>
-  <div class="example-grid" id="exampleGrid"></div>
-
-  <div style="margin-top:1rem">
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('paste')">Paste FASTA</button>
-      <button class="tab" onclick="switchTab('upload')">Upload File</button>
-    </div>
-    <div class="tab-content active" id="tab-paste">
-      <textarea id="inputText" rows="8" placeholder="Paste FASTA sequences here...">>hsa-let-7a
-UGAGGUAGUAGGUUGUAUAGUUUAGAUUCACAUCCGGAUACUAGACGUAGACAGUGCACGUACAUGGAUAG
-UUACUGUGUAGUGAGGUAGUAGGUUGUAUAGCUGGGAUAUCGGUGACGUACGUACGUACGUACGUACGUAC
-GUACGUAC</textarea>
-      <p class="text-sm text-muted mt-1">Paste FASTA. T will be converted to U automatically.</p>
-    </div>
-    <div class="tab-content" id="tab-upload">
-      <input type="file" id="fastaFile" accept=".fa,.fasta,.txt"/>
-      <p class="text-sm text-muted mt-1">Upload a FASTA file.</p>
-    </div>
-  </div>
-</div>
-
-<!-- ── Options ──────────────────────────── -->
-<div class="card">
-  <h3>⚙️ Pipeline Options</h3>
-    <div class="opt-item" style="flex:1 1 100%;max-width:100%">
-      <label>Analysis Mode</label>
-      <select id="mode">
-        <option value="pipeline">Full Pipeline (score → validate → mature)</option>
-        <option value="score-fasta">Score-Fasta Only</option>
-        <option value="validate-seqonly">Validate Sequence-Only</option>
-      </select>
-      <p class="text-sm text-muted mt-1">Full pipeline: score, validate, then predict mature miRNA.</p>
-    </div>
-    <div class="opt-item" style="flex:1 1 100%;max-width:100%">
-      <label>Species</label>
-      <select id="species">
-        <option value="hsa">Human (hsa)</option>
-        <option value="mmu">Mouse (mmu)</option>
-        <option value="rno">Rat (rno)</option>
-        <option value="dme">Fly (dme)</option>
-        <option value="cel">Worm (cel)</option>
-        <option value="any">Any</option>
-      </select>
-    </div>
-
-    <details style="flex:1 1 100%;max-width:100%;background:var(--surface);border:1px solid #2d3748;border-radius:8px;padding:.6rem 1rem">
-      <summary style="cursor:pointer;color:var(--accent2);font-weight:600;font-size:.9rem;user-select:none;list-style:none">
-        <span style="float:right;font-size:.75rem;color:var(--muted)">click to expand ▼</span>
-        ⚙️ Advanced Options
-      </summary>
-      <div style="margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem">
-        <div class="opt-item">
-          <label>Tier2 refinement</label>
-          <select id="tier2"><option value="on">On (recommended)</option><option value="off">Off (faster)</option></select>
-        </div>
-        <div class="opt-item">
-          <label>Feature set</label>
-          <select id="feature_set"><option value="extended">Extended (~80 features)</option><option value="standard">Standard (~36 features)</option></select>
-        </div>
-        <div class="opt-item">
-          <label>Min mature score (validate mode)</label>
-          <input type="number" id="mature_min" value="0.6" step="0.05" min="0" max="1"/>
-        </div>
-        <div class="opt-item">
-          <label>Max hairpin length (nt)</label>
-          <input type="number" id="max_hairpin_len" value="220" min="40" max="500"/>
-        </div>
-        <div class="opt-item">
-          <label>Max seq length — score mode (nt)</label>
-          <input type="number" id="max_seq_only_len" value="5000" min="100" max="50000"/>
-        </div>
-        <div class="opt-item">
-          <label>Window length</label>
-          <input type="number" id="window_len" value="100" min="30" max="300"/>
-        </div>
-        <div class="opt-item">
-          <label>Window step</label>
-          <input type="number" id="step" value="20" min="5" max="100"/>
-        </div>
-        <div class="opt-item">
-          <label>Tier1 min pairs</label>
-          <input type="number" id="tier1_min_pairs" value="18" min="5" max="40"/>
-        </div>
-        <div class="opt-item">
-          <label>Tier1 min MFE (kcal/mol)</label>
-          <input type="number" id="tier1_min_mfe" value="-15.0" step="0.5" min="-50" max="0"/>
-        </div>
-        <div class="opt-item">
-          <label>Custom pre-miRNA model (.pkl)</label>
-          <input type="file" id="premirna_model" accept=".pkl"/>
-        </div>
-        <div class="opt-item">
-          <label>Custom mature model (.pkl)</label>
-          <input type="file" id="mature_model" accept=".pkl"/>
-        </div>
-        <div class="opt-item">
-          <label>Genome FASTA (for re-extraction, optional)</label>
-          <input type="file" id="genome_fasta" accept=".fa,.fasta"/>
-        </div>
-        <div class="opt-item">
-          <label>Genome flank (bp)</label>
-          <input type="number" id="genome_flank" value="30" min="0" max="500"/>
-        </div>
-        <div class="opt-item">
-          <label>Known miRNA DB (miRBase / MirGeneDB FASTA, optional)</label>
-          <input type="file" id="known_fasta" accept=".fa,.fasta"/>
-        </div>
-        <div class="opt-item">
-          <label>Match threshold (identity %)</label>
-          <input type="number" id="known_threshold" value="95" min="50" max="100" style="width:80px"/>
-        </div>
-        <div class="opt-item">
-          <div class="toggle-row">
-            <input type="checkbox" class="toggle" id="predict_mature" checked/>
-            <label style="margin:0">Predict mature miRNA</label>
-          </div>
-        </div>
-        <div class="opt-item">
-          <div class="toggle-row">
-            <input type="checkbox" class="toggle" id="predict_mature_all"/>
-            <label style="margin:0">Predict mature for ALL (not just PASS)</label>
-          </div>
-        </div>
-        <div class="opt-item">
-          <label>Mature lengths (comma-sep)</label>
-          <input type="text" id="mature_lengths" value="21,22,23,24" placeholder="21,22,23,24"/>
-        </div>
-        <div class="opt-item">
-          <label>Max mature per arm</label>
-          <input type="number" id="mature_max_per_arm" value="30" min="1" max="500"/>
-        </div>
-        <div class="opt-item">
-          <label>Min paired context (nt)</label>
-          <input type="number" id="mature_min_paired_context" value="6" min="0" max="20"/>
-        </div>
-      </div>
-    </details>
-
-  <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-    <button class="btn btn-primary" id="runBtn" onclick="runPipeline()">
-      <span>▶</span> Run Analysis
-    </button>
-    <span class="text-sm text-muted" id="runStatus"></span>
-  </div>
-  <div class="progress-bar hidden" id="progBar"><div class="progress-fill" id="progFill"></div></div>
-  <p class="progress-text hidden" id="progText"></p>
-</div>
-
-<!-- ── Step 3-5: Results ───────────────── -->
-<div class="hidden" id="resultsSection">
-  <div class="card">
-    <h3>📊 Pipeline Results</h3>
-    <div id="verdictSummary" style="margin-bottom:.8rem">
-      <span class="text-sm text-muted">Decision threshold: <strong id="thresholdDisplay">0.50</strong></span>
-    </div>
-    <div class="dl-row">
-      <button class="btn btn-sm btn-outline" onclick="dlTsv()">⬇ TSV</button>
-      <button class="btn btn-sm btn-outline" onclick="dlHtml()">⬇ HTML Report</button>
-      <span class="text-sm text-muted" id="dlInfo"></span>
-    </div>
-
-    <div class="tabs">
-      <button class="tab active" onclick="switchResultTab('score')">Score-Fasta</button>
-      <button class="tab" onclick="switchResultTab('validate')">Validate</button>
-      <button class="tab" onclick="switchResultTab('mature')">Mature</button>
-      <button class="tab" onclick="switchResultTab('charts')">Charts</button>
-      <button class="tab" onclick="switchResultTab('structures')">Structures 3D</button>
-    </div>
-
-    <div class="tab-content active" id="rtab-score">
-      <div class="tbl-wrap"><table id="scoreTable"><thead><tr><th onclick="sort('score',-1)">Input ID ▼</th><th>Len</th><th onclick="sort('score',0)">RF Score ▼</th><th onclick="sort('score',2)">Pred Label ▼</th><th>MFE</th><th>Structure</th><th>Hairpin Seq</th></tr></thead><tbody id="scoreBody"><tr><td colspan="7" class="text-muted">Run pipeline to see results</td></tr></tbody></table></div>
-    </div>
-    <div class="tab-content" id="rtab-best">
-      <div id="bestContainer"><p class="text-muted">Run pipeline to see best candidate</p></div>
-    </div>
-    <div class="tab-content" id="rtab-known">
-      <div id="knownContainer">
-        <p class="text-muted">Known miRNA matching happens automatically after pipeline completes if a DB was uploaded.</p>
-        <button class="btn btn-primary" id="matchKnownBtn" onclick="matchKnown()" style="display:none">Match Against Known DB</button>
-        <div id="knownResults" style="margin-top:1rem"></div>
-      </div>
-    </div>
-    <div class="tab-content" id="rtab-validate">
-      <div class="tbl-wrap"><table id="valTable"><thead><tr><th>Input ID</th><th>Len</th><th>Mature Score</th><th>StageB Score</th><th>Threshold Q95</th><th>Verdict</th><th>Recommendation</th></tr></thead><tbody id="valBody"><tr><td colspan="7" class="text-muted">Run pipeline to see results</td></tr></tbody></table></div>
-    </div>
-    <div class="tab-content" id="rtab-mature">
-      <div class="tbl-wrap"><table id="matTable"><thead><tr><th>Input ID</th><th>Arm</th><th>Start</th><th>End</th><th>Len</th><th>Score</th><th>Sequence</th></tr></thead><tbody id="matBody"><tr><td colspan="7" class="text-muted">Run pipeline to see results</td></tr></tbody></table></div>
-    </div>
-    <div class="tab-content" id="rtab-charts">
-      <div class="charts-grid">
-        <div class="chart-box"><canvas id="chartRF"></canvas></div>
-        <div class="chart-box"><canvas id="chartLen"></canvas></div>
-        <div class="chart-box"><canvas id="chartMFE"></canvas></div>
-        <div class="chart-box"><canvas id="chartVerdict"></canvas></div>
-      </div>
-    </div>
-    <div class="tab-content" id="rtab-structures">
-      <p class="text-sm text-muted">Purple = predicted mature miRNA region. Color key: A=green, U=red, G=orange, C=blue.</p>
-      <div id="structContainer"></div>
-    </div>
-  </div>
-</div>
-
-</div>
-
+  </section>
+</main>
+<footer>
+  miRPV-NG v1.1 · source code and models: <a href="https://github.com/pradyumnasagar/mirpv_ng">github.com/pradyumnasagar/mirpv_ng</a>.
+  Uploaded sequences are used only to compute the results shown and are deleted after 24 hours.
+</footer>
 <script>
-// ─── State ──────────────────────────────────────────────────────────────────
-let email="", verified=false, currentJobId=null;
-let chartInstances={}, currentSort={col:null,dir:1};
-let scoreData=[], validateData=[], matureData=[], bestData=[], knownFileUploaded=false;
-  document.getElementById("known_fasta")?.addEventListener("change", () => {
-    knownFileUploaded = !!document.getElementById("known_fasta").files.length;
-  });
+const EXAMPLES = {{ examples|tojson }};
+const $ = (id) => document.getElementById(id);
 
-// ─── Examples ───────────────────────────────────────────────────────────────
-const EXAMPLES = {
-  "hsa-let-7a (human)": `>hsa-let-7a
-UGAGGUAGUAGGUUGUAUAGUUUAGAUUCACAUCCGGAUACUAGACGUAGACAGUGCACGUACAUGGAUAG
-UUACUGUGUAGUGAGGUAGUAGGUUGUAUAGCUGGGAUAUCGGUGACGUACGUACGUACGUACGUACGUAC
-GUACGUAC`,
-  "hsa-mir-16 (human)": `>hsa-mir-16
-GUAGCAGCACGUAAAUAUUGGCGUUAAGAUUCUAAAAUUAUCUCCAGCUAUGCAUUUACUGGCCUCGCUG
-CAGAACAUGAAUUGCUGGGUGUAGGAGUUGUAAUAGUACUGUGCUGUAUGGCAUUGGACCGGCCCUCC
-ACCA`,
-  "hsa-mir-21 (human)": `>hsa-mir-21
-CAGGUCAAGAUCAUGGUUGACUGUGACGGUGACCGACUGAGCCUGCUUGGCGUCUCUUGAUUCAGCC
-GCAUCAAGCUGCAUGUUGGCGUGGUCUGGGUGCGAGAGAUCCCUUUGGCAACACUGACUGGUGACCG
-ACUGAGCCUGGCUUUUGA`,
-  "hsa-mir-155 (human)": `>hsa-mir-155
-CUCCUAGAUGAUGAAGUAUGUGUCUCUCUUAUGGUUUUCUGAUCAAGUACCCAUAGGACUUACAACG
-GCUGACUCUUUGGGUCCUCCUAUGAUUAUCUAGUAGUGCUAGUGUACUGCCUUGGGGCUCUGGGCCA
-CAUGCCUGGCUA`,
-  "synthetic 60-nt hairpin": `>synthetic_hairpin_60
-GGCUAGCUAGCUAGCUAGCUAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCG
-AUCGAUCGAUCGAUC`,
-};
-
-function buildExampleGrid() {
-  const grid = document.getElementById("exampleGrid");
-  for (const [name, seq] of Object.entries(EXAMPLES)) {
-    const div = document.createElement("div");
-    div.className = "example-box";
-    div.textContent = name;
-    div.onclick = () => {
-      document.getElementById("inputText").value = seq;
-      switchTab("paste");
-      setTimeout(() => runPipeline(true), 200);
-    };
-    grid.appendChild(div);
-  }
+function esc(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-// ─── Tabs ───────────────────────────────────────────────────────────────────
-function switchTab(id) {
-  document.querySelectorAll('.tab').forEach((t,i) => {
-    t.classList.toggle('active', t.textContent.toLowerCase().includes(id==='paste'?'paste':'upload'));
-  });
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active');
-}
-function switchResultTab(id) {
-  const map = {score:'score',validate:'validate',mature:'mature',charts:'charts',structures:'structures'};
-  document.querySelectorAll('.tab').forEach((t,i) => {
-    t.classList.toggle('active', t.textContent.toLowerCase().includes(map[id]));
-  });
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  document.getElementById('rtab-'+id).classList.add('active');
-}
+document.querySelectorAll(".examples button").forEach((b) => {
+  b.addEventListener("click", () => { $("fasta").value = EXAMPLES[+b.dataset.i].fasta; $("file").value = ""; });
+});
+$("clear").addEventListener("click", () => { $("fasta").value = ""; $("file").value = ""; $("results").hidden = true; setStatus(""); });
 
-// ─── Email verify ───────────────────────────────────────────────────────────
-function sendCode() {
-  const em = document.getElementById("email").value.trim().toLowerCase();
-  if (!em || !em.includes("@")) return showVerifyMsg("Enter a valid email.", "red");
-  email = em;
-  fetch("/api/verify", {
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({email})
-  }).then(r=>r.json()).then(d => {
-    if (d.ok) {
-      verified = true;
-      showVerifyMsg(`Code: ${d.code} — enter it above.`, "green");
-      setPipeStep(2, "done");
-    } else {
-      showVerifyMsg(d.error, "red");
-    }
-  });
-}
-function confirmCode() {
-  const code = document.getElementById("code").value.trim();
-  fetch("/api/verify/confirm", {
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({email, code})
-  }).then(r=>r.json()).then(d => {
-    if (d.ok) {
-      verified = true;
-      showVerifyMsg("Verified!", "green");
-      setPipeStep(2, "done");
-    } else {
-      showVerifyMsg(d.error, "red");
-    }
-  });
-}
-function showVerifyMsg(msg, color) {
-  const el = document.getElementById("verifyMsg");
-  el.textContent = msg;
-  el.style.color = color === "red" ? "var(--red)" : "var(--green)";
-}
+function setStatus(msg, isErr) { $("status").textContent = msg; $("status").className = isErr ? "err" : ""; }
 
-// ─── Pipeline step indicators ───────────────────────────────────────────────
-function setPipeStep(n, state) {
-  const el = document.getElementById("ps" + n);
-  el.classList.remove("active","done","error");
-  if (state) el.classList.add(state);
-}
-
-// ─── Run pipeline ───────────────────────────────────────────────────────────
-async function runPipeline(quick) {
-  if (!verified && !quick) { alert("Verify email first."); return; }
-
-  const btn = document.getElementById("runBtn");
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span> Running...';
-  document.getElementById("resultsSection").classList.remove("hidden");
-  setPipeStep(2,"active"); setPipeStep(3,""); setPipeStep(4,""); setPipeStep(5,"");
-
-  // Build form data
+$("run").addEventListener("click", async () => {
   const fd = new FormData();
-  fd.append("email", email);
-  const mode = document.getElementById("mode").value;
-  fd.append("mode", mode);
-  fd.append("species", document.getElementById("species").value);
-  fd.append("tier2", document.getElementById("tier2").value);
-  fd.append("predict_mature", document.getElementById("predict_mature").checked ? "true" : "false");
-  fd.append("mature_min", document.getElementById("mature_min").value);
-  fd.append("sample_id", "web_" + Date.now().toString(36));
-
-  // Input
-  const activeTab = document.querySelector('#tab-paste').classList.contains('active') ? 'paste' : 'upload';
-  if (activeTab === 'paste') {
-    const txt = document.getElementById("inputText").value.trim();
-    if (!txt) { alert("Paste sequences first."); btn.disabled=false; return; }
-    fd.append("input_text", txt);
+  const f = $("file").files[0];
+  if (f) {
+    if (!/\.(fa|fasta|fas|fna)$/i.test(f.name)) return setStatus("Only FASTA files (.fa, .fasta, .fas, .fna) are accepted.", true);
+    if (f.size > {{ max_mb }} * 1024 * 1024) return setStatus("File is larger than {{ max_mb }} MB.", true);
+    fd.append("fasta_file", f);
   } else {
-    const fileInput = document.getElementById("fastaFile");
-    const file = fileInput.files[0];
-    if (!file) { alert("Upload a file first."); btn.disabled=false; return; }
-    fd.append("fasta_file", file);
+    const t = $("fasta").value.trim();
+    if (!t) return setStatus("Paste FASTA sequences or choose a FASTA file.", true);
+    fd.append("input_text", t);
   }
-
-  // Custom models
-  const preFile = document.getElementById("premirna_model").files[0];
-  if (preFile) fd.append("premirna_model", preFile);
-  const matFile = document.getElementById("mature_model").files[0];
-  if (matFile) fd.append("mature_model", matFile);
-  // Genome (optional)
-  const genFile = document.getElementById("genome_fasta")?.files[0];
-  if (genFile) fd.append("genome_fasta", genFile);
-  const flankEl = document.getElementById("genome_flank");
-  if (flankEl) fd.append("genome_flank", flankEl.value);
-  // Known miRNA DB (optional)
-  const knownFile = document.getElementById("known_fasta")?.files[0];
-  if (knownFile) fd.append("known_fasta", knownFile);
-  const threshEl = document.getElementById("known_threshold");
-  if (threshEl) fd.append("known_threshold", (parseInt(threshEl.value) / 100).toString());
-
-  let res, raw;
+  fd.append("predict_mature", $("mature").checked ? "true" : "false");
+  $("run").disabled = true; $("results").hidden = true; setStatus("Submitting…");
   try {
-    if (quick) {
-      // Instant demo results — no server call
-      const scoreRows = [
-        {input_id:'hsa-let-7a',length:90,rf_score:'0.8234',pred_label:'1',mfe:'-32.5',dotbracket:'....(((((((((((((((((((((((((((.)))))))))))))))))))))))))))....',hairpin_seq:'UGAGGUAGUAGGUUGUAUAGUUUAGAUUCACAUCCGGAUACUAGACGUAGACAGUGCACGUACAUGGAUAGUUACUGUGUAGUGAGGUAGUAGGUUGUAUAGCUGGGAUAUCGGUGACGUACGUACGUACGUACGUACGUACGUACGUAC'},
-        {input_id:'hsa-mir-16',length:110,rf_score:'0.7612',pred_label:'1',mfe:'-38.2',dotbracket:'....(((((((((((((((((((((((((((((((((((((((((((((((((.)))))))))))))))))))))))))))))))))))))))))))))....',hairpin_seq:'GUAGCAGCACGUAAAUAUUGGCGUUAAGAUUCUAAAAUUAUCUCCAGCUAUGCAUUUACUGGCCUCGCUGGCAGAACAUGAAUUGCUGGGUGUAGGAGUUGUAAUAGUACUGUGCUGUAUGGCAUUGGACCGGCCCUCCACCA'},
-        {input_id:'hsa-mir-21',length:100,rf_score:'0.9156',pred_label:'1',mfe:'-42.8',dotbracket:'....(((((((((((((((((((((((((((((((((((((((((((((((((((((((((.)))))))))))))))))))))))))))))))))))))))))))))))....',hairpin_seq:'CAGGUCAAGAUCAUGGUUGACUGUGACGGUGACCGACUGAGCCUGCUUGGCGUCUCUUGAUUCAGCCGCAUCAAGCUGCAUGUUGGCGUGGUCUGGGUGCGAGAGAUCCCUUUGGCAACACUGACUGGUGACCGACUGAGCCUGGCUUUUGA'},
-        {input_id:'hsa-mir-155',length:105,rf_score:'0.6891',pred_label:'1',mfe:'-35.7',dotbracket:'....((((((((((((((((((((((((((((((((((((((((((((((((((((((((((.)))))))))))))))))))))))))))))))))))))))))))))))))))))))....',hairpin_seq:'CUCCUAGAUGAUGAAGUAUGUGUCUCUCUUAUGGUUUUCUGAUCAAGUACCCAUAGGACUUACAACGGCUGACUCUUUGGGUCCUCCUAUGAUUAUCUAGUAGUGCUAGUGUACUGCCUUGGGGCUCUGGGCCACAUGCCUGGCUA'},
-        {input_id:'synthetic_hairpin_60',length:60,rf_score:'0.3412',pred_label:'0',mfe:'-8.3',dotbracket:'...((((((...((((((((((....))))))))))...))))))...',hairpin_seq:'GGCUAGCUAGCUAGCUAGCUAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUCGAUC'},
-      ];
-      const validateRows = scoreRows.filter(r => r.pred_label === '1').map(r => ({
-        input_id:r.input_id, seq_len:r.length,
-        stageA_mature_score:(parseFloat(r.rf_score)*0.85).toFixed(4),
-        stageB_precursor_score:(parseFloat(r.rf_score)*0.9).toFixed(4),
-        stageB_threshold_q95:'0.45',
-        verdict:parseFloat(r.rf_score) > 0.7 ? 'HIGH_CONFIDENCE' : 'MEDIUM_CONFIDENCE',
-        recommendation:'Predicted true precursor with high confidence.',
-      }));
-      const matureRows = [];
-      for (const r of scoreRows) {
-        if (r.pred_label === '1') {
-          matureRows.push(
-            {input_id:r.input_id,arm:'5p',start:3,end:23,len:21,score:(parseFloat(r.rf_score)*0.92).toFixed(4),sequence:r.hairpin_seq.substring(3,24)},
-            {input_id:r.input_id,arm:'3p',start:r.length-23,end:r.length-3,len:21,score:(parseFloat(r.rf_score)*0.88).toFixed(4),sequence:r.hairpin_seq.substring(r.length-23,r.length-3)}
-          );
-        }
-      }
-      renderResults({result_rows:scoreRows, validate_rows:validateRows, mature_rows:matureRows, best_rows:scoreRows.filter(r=>r.pred_label==='1').slice(0,1), structures:[], status:'done', step:'Done', progress:'Complete (demo)', total:5, done:5});
-      document.getElementById("resultsSection").classList.remove("hidden");
-      document.getElementById("dlInfo").textContent = "Example — instant demo";
-      btn.disabled = false;
-      btn.innerHTML = '<span>▶</span> Run Analysis';
-      setPipeStep(2,"done"); setPipeStep(3,"done"); setPipeStep(4,"done"); setPipeStep(5,"done");
-      return;
-    }
-    // Submit with 30s timeout
-    let res, raw;
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 30000);
-      res = await fetch("/api/run-pipeline", {method:"POST", body: fd, signal: controller.signal});
-      clearTimeout(timer);
-      raw = await res.text();
-    } catch(e) {
-      if (e.name === "AbortError") {
-        alert("Request timed out (30s). The server may be starting up — try again in a moment.");
-      } else {
-        alert("Submit failed: " + e.message);
-      }
-      resetBtn(); return;
-    }
-    let d;
-    try { d = JSON.parse(raw); } catch(parseErr) {
-      console.error("Non-JSON response:", raw.substring(0, 500));
-      alert("Server error (status " + res.status + "). Check console for details.");
-      resetBtn(); return;
-    }
-    if (!d.ok) { alert(d.error || raw); resetBtn(); return; }
-    currentJobId = d.job_id;
-    pollJob(d.job_id);
-  } catch(e) {
-    alert("Submit failed: " + e.message);
-    console.error(e);
-    btn.disabled = false;
+    const r = await fetch("/api/score", { method: "POST", body: fd });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "Request failed.");
+    await poll(d.job_id);
+  } catch (e) { setStatus(e.message, true); }
+  $("run").disabled = false;
+});
+
+async function poll(jobId) {
+  for (;;) {
+    const d = await (await fetch("/api/job/" + jobId)).json();
+    if (!d.ok) throw new Error(d.error);
+    if (d.status === "error") throw new Error(d.error);
+    if (d.status === "done") { show(jobId, d.rows); setStatus(`Done: ${d.rows.length} sequence(s) scored.`); return; }
+    setStatus(d.progress || "Working…");
+    await new Promise((res) => setTimeout(res, 1000));
   }
 }
 
-async function pollJob(jid) {
-  let polls = 0;
-  const startTime = Date.now();
-  const MAX_DURATION = 15 * 60 * 1000; // 15 min hard timeout
-  const interval = setInterval(async () => {
-    polls++;
-    const elapsed = Date.now() - startTime;
-    try {
-      const r = await fetch("/api/job/" + jid);
-      const d = await r.json();
-      if (!d.ok) { clearInterval(interval); return; }
-
-      // Update progress
-      const pct = d.total > 0 ? (d.done / d.total * 100) : 0;
-      const fill = document.getElementById("progFill");
-      fill.style.width = pct + "%";
-      document.getElementById("progBar").classList.remove("hidden");
-      const progText = document.getElementById("progText");
-      progText.classList.remove("hidden");
-      progText.style.color = d.status === "error" ? "#f87171" : d.status === "done" ? "#68d391" : "#94a3b8";
-      progText.textContent = `[${d.status.toUpperCase()}] Step ${d.done}/${d.total}: ${d.step} — ${d.progress}` + (d.error ? " | ERROR: " + d.error : "");
-
-      // Update pipe
-      const stepMap = {"Full Pipeline":5,"Score-Fasta":2,"Validate-SequenceOnly":3,"Predict-Mature":4,"Structures":5};
-      if (stepMap[d.step] !== undefined) {
-        for (let i = 2; i <= stepMap[d.step]; i++) setPipeStep(i, "done");
-        setPipeStep(stepMap[d.step], "active");
-      }
-
-      // Hard timeout: 15 min regardless of status
-      if (elapsed > MAX_DURATION) {
-        clearInterval(interval);
-        document.getElementById("progText").textContent = "Timed out after 15 min. The job may still be running on the server.";
-        setPipeStep(2,"error"); setPipeStep(3,"error"); setPipeStep(4,"error"); setPipeStep(5,"error");
-        resetBtn(); return;
-      }
-
-      // Warn if no progress for 3 min (progress string unchanged)
-      if (polls > 12 && d.status === "running") { // 12 polls = ~18s, check for stale
-        // We don't have a previous-progress comparison here, but the hard timeout handles it
-      }
-
-      if (d.status === "done") {
-        clearInterval(interval);
-        document.getElementById("progText").innerHTML = '<strong style="color:#68d391">Complete!</strong>';
-        document.getElementById("progBar").style.background = "#22c55e";
-        setPipeStep(2,"done"); setPipeStep(3,"done"); setPipeStep(4,"done"); setPipeStep(5,"done");
-        document.getElementById("resultsSection").classList.remove("hidden");
-        const btn = document.getElementById("runBtn");
-        btn.disabled = false;
-        btn.innerHTML = '<span>▶</span> Run Analysis';
-        document.getElementById("dlInfo").textContent = `Job: ${jid} | ${d.result_rows?.length || 0} rows | ${d.validate_rows?.length || 0} validated`;
-        if (d.has_html) { document.getElementById("reportBtn").style.display = "inline-block"; }
-        // Show match-known button if a DB was uploaded
-        if (knownFileUploaded) {
-          document.getElementById("matchKnownBtn").style.display = "inline-block";
-          document.getElementById("matchKnownBtn").textContent = "Match Against Known DB (" + (document.getElementById("known_threshold").value) + "% identity)";
-        }
-        renderResults(d);
-      } else if (d.status === "error") {
-        clearInterval(interval);
-        const errMsg = d.error || "Unknown error";
-        document.getElementById("errBox").textContent = "ERROR: " + errMsg;
-        document.getElementById("errBox").style.display = "block";
-        setPipeStep(2,"error"); setPipeStep(3,"error"); setPipeStep(4,"error"); setPipeStep(5,"error");
-        resetBtn();
-      }
-    } catch(e) { console.error(e); }
-  }, 1500);
-}
-
-// ─── Render results ─────────────────────────────────────────────────────────
-function renderResults(d) {
-  scoreData = d.result_rows || [];
-  validateData = d.validate_rows || [];
-  matureData = d.mature_rows || [];
-  bestData = d.best_rows || [];
-  // Force results section visible
-  const rs = document.getElementById("resultsSection");
-  if (rs) rs.classList.remove("hidden");
-  // Switch to score tab
-  switchResultTab('score');
-  renderBestCandidate();
-  renderScoreTable();
-  renderValidateTable();
-  renderMatureTable();
-  renderCharts();
-  renderStructures(d.structures || []);
-}
-
-function renderBestCandidate() {
-  const el = document.getElementById("bestContainer");
-  if (!bestData.length) { el.innerHTML = '<p class="text-muted">No PASS candidates found</p>'; return; }
-  const r = bestData[0];
-  const rf = parseFloat(r.rf_score) || 0;
-  const lbl = r.pred_label === "1" ? '<span class="badge badge-pos">PASS</span>' : '<span class="badge badge-neg">FAIL</span>';
-  const seq = esc(r.hairpin_seq || r.sequence || "");
-  const mfe = esc(r.mfe || "");
-  const dot = esc(r.dotbracket || "N/A");
-  el.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">' +
-    '<div><h3>Top Candidate</h3>' +
-    '<p><strong>ID:</strong> ' + esc(r.input_id) + '</p>' +
-    '<p><strong>Length:</strong> ' + esc(r.length || r.seq_len || "") + ' nt</p>' +
-    '<p><strong>RF Score:</strong> ' + rf.toFixed(4) + '</p>' +
-    '<p><strong>Verdict:</strong> ' + lbl + '</p>' +
-    '<p><strong>MFE:</strong> ' + mfe + ' kcal/mol</p></div>' +
-    '<div><h3>Structure</h3><pre style="background:#1a202c;color:#68d391;padding:.8rem;border-radius:6px;font-size:.8rem;overflow-x:auto">' +
-    dot + '</pre></div>' +
-    '<div style="grid-column:1/-1"><h3>Hairpin Sequence</h3><pre style="background:#1a202c;color:#e2e8f0;padding:.8rem;border-radius:6px;font-size:.8rem;overflow-x:auto;word-break:break-all">' +
-    seq + '</pre></div></div>';
-}
-
-function renderScoreTable() {
-  const tbody = document.getElementById("scoreBody");
-  if (!scoreData.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-muted">No results</td></tr>'; return; }
-  tbody.innerHTML = scoreData.map(r => {
-    const rf = parseFloat(r.rf_score) || 0;
-    const lbl = r.pred_label === "1" ? '<span class="badge badge-pos">PASS</span>' : '<span class="badge badge-neg">FAIL</span>';
-    return `<tr>
-      <td><strong>${esc(r.input_id)}</strong></td>
-      <td>${esc(r.length)}</td>
-      <td><strong>${rf.toFixed(4)}</strong></td>
-      <td>${lbl}</td>
-      <td>${esc(r.mfe)}</td>
-      <td>${esc(r.dotbracket || "—")}</td>
-      <td title="${esc(r.hairpin_seq)}">${esc((r.hairpin_seq||"").substring(0,30))}…</td>
-    </tr>`;
+function show(jobId, rows) {
+  $("download").href = "/api/result/" + jobId + ".tsv";
+  $("tbody").innerHTML = rows.map((r) => {
+    const call = r.call === "pre-miRNA" ? `<span class="yes">pre-miRNA</span>` : `<span class="no">${esc(r.call)}</span>`;
+    const hp = r.hairpin_start ? `${esc(r.hairpin_start)}–${esc(r.hairpin_end)}` : "";
+    const mat = r.mature_arm ? `${esc(r.mature_arm)}, ${esc(r.mature_start)}–${esc(r.mature_end)}` : "";
+    return `<tr><td>${esc(r.input_id)}</td><td>${esc(r.length)}</td><td>${esc(r.rf_score)}</td><td>${call}</td>` +
+           `<td>${hp}</td><td>${esc(r.mfe)}</td><td class="seq">${esc(r.hairpin_seq)}<br>${esc(r.dotbracket)}</td>` +
+           `<td>${mat}</td><td class="seq">${esc(r.mature_seq)}</td></tr>`;
   }).join("");
+  $("results").hidden = false;
 }
-
-function renderValidateTable() {
-  const tbody = document.getElementById("valBody");
-  if (!validateData.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-muted">No results</td></tr>'; return; }
-  tbody.innerHTML = validateData.map(r => {
-    const v = r.verdict || "UNKNOWN";
-    const cls = v.includes("HIGH_CONFIDENCE") ? "badge-pos" : v.includes("WEAK") ? "badge-mid" : "badge-neg";
-    return `<tr>
-      <td><strong>${esc(r.input_id)}</strong></td>
-      <td>${esc(r.seq_len)}</td>
-      <td>${esc(r.stageA_mature_score)}</td>
-      <td>${parseFloat(r.stageB_precursor_score||0).toFixed(4)}</td>
-      <td>${esc(r.stageB_threshold_q95)}</td>
-      <td><span class="badge ${cls}">${v.replace(/_/g," ")}</span></td>
-      <td title="${esc(r.recommendation)}">${esc((r.recommendation||"").substring(0,60))}…</td>
-    </tr>`;
-  }).join("");
-}
-
-function renderMatureTable() {
-  const tbody = document.getElementById("matBody");
-  if (!matureData.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-muted">No mature predictions (enable "Predict mature miRNA")</td></tr>'; return; }
-  tbody.innerHTML = matureData.map(r => `<tr>
-    <td><strong>${esc(r.input_id||r.id)}</strong></td>
-    <td>${esc(r.arm)}</td>
-    <td>${esc(r.start)}</td>
-    <td>${esc(r.end)}</td>
-    <td>${esc(r.length||r.len)}</td>
-    <td><strong>${parseFloat(r.score||r.mature_score||0).toFixed(4)}</strong></td>
-    <td title="${esc(r.sequence||r.mature_seq)}">${esc((r.sequence||r.mature_seq||"").substring(0,25))}…</td>
-  </tr>`).join("");
-}
-
-function renderStructures(structs) {
-  const container = document.getElementById("structContainer");
-  if (!structs.length) { container.innerHTML = '<p class="text-muted">No structures generated.</p>'; return; }
-  container.innerHTML = structs.map((s, i) => `
-    <div class="struct-card">
-      <div class="struct-header">
-        <span class="struct-id">${esc(s.id)} — ${s.mfe ? 'MFE '+s.mfe+' kcal/mol' : ''}</span>
-        <span class="text-sm text-muted">${s.seq.length} nt</span>
-      </div>
-      ${s.svg}
-    </div>
-  `).join("");
-}
-
-function renderCharts() {
-  // Destroy old charts
-  Object.values(chartInstances).forEach(c => c.destroy());
-  chartInstances = {};
-
-  const rfVals = scoreData.map(r => parseFloat(r.rf_score)).filter(v => !isNaN(v));
-  if (rfVals.length) {
-    const ctx = document.getElementById("chartRF").getContext("2d");
-    chartInstances.rf = new Chart(ctx, {
-      type: "bar",
-      data: { labels: rfVals.map((_,i)=>`#${i+1}`), datasets: [{label:"RF Score",data:rfVals,backgroundColor:rfVals.map(v=>v>0.65?"rgba(16,185,129,.7)":"rgba(239,68,68,.7)"),borderRadius:4}] },
-      options: {responsive:true,plugins:{legend:{display:false},title:{display:true,text:"RF Score per Precursor",color:"#e2e8f0"}},scales:{y:{beginAtZero:true,max:1,ticks:{color:"#94a3b8"},grid:{color:"#1e2235"}},x:{ticks:{color:"#94a3b8"},grid:{display:false}}}}
-    });
-  }
-
-  const lens = scoreData.map(r => parseInt(r.length)).filter(v => v > 0);
-  if (lens.length) {
-    const ctx = document.getElementById("chartLen").getContext("2d");
-    chartInstances.len = new Chart(ctx, {
-      type: "bar",
-      data: { labels: lens.map((_,i)=>`#${i+1}`), datasets: [{label:"Length",data:lens,backgroundColor:"rgba(99,102,241,.7)",borderRadius:4}] },
-      options: {responsive:true,plugins:{legend:{display:false},title:{display:true,text:"Hairpin Length (nt)",color:"#e2e8f0"}},scales:{y:{beginAtZero:true,ticks:{color:"#94a3b8"},grid:{color:"#1e2235"}},x:{ticks:{color:"#94a3b8"},grid:{display:false}}}}
-    });
-  }
-
-  const mfes = scoreData.map(r => parseFloat(r.mfe)).filter(v => !isNaN(v));
-  if (mfes.length) {
-    const ctx = document.getElementById("chartMFE").getContext("2d");
-    chartInstances.mfe = new Chart(ctx, {
-      type: "bar",
-      data: { labels: mfes.map((_,i)=>`#${i+1}`), datasets: [{label:"MFE (kcal/mol)",data:mfes,backgroundColor:"rgba(245,158,11,.7)",borderRadius:4}] },
-      options: {responsive:true,plugins:{legend:{display:false},title:{display:true,text:"Minimum Free Energy",color:"#e2e8f0"}},scales:{y:{ticks:{color:"#94a3b8"},grid:{color:"#1e2235"}},x:{ticks:{color:"#94a3b8"},grid:{display:false}}}}
-    });
-  }
-
-  if (validateData.length) {
-    const counts = {};
-    validateData.forEach(r => { const v = r.verdict||"UNKNOWN"; counts[v] = (counts[v]||0)+1; });
-    const labels = Object.keys(counts).map(v=>v.replace(/_/g," "));
-    const colors = labels.map(l=>l.includes("HIGH")?"rgba(16,185,129,.7)":l.includes("WEAK")?"rgba(245,158,11,.7)":"rgba(239,68,68,.7)");
-    const ctx = document.getElementById("chartVerdict").getContext("2d");
-    chartInstances.verdict = new Chart(ctx, {
-      type: "doughnut",
-      data: { labels, datasets: [{data:Object.values(counts),backgroundColor:colors,borderWidth:0}] },
-      options: {responsive:true,plugins:{legend:{position:"bottom",labels:{color:"#94a3b8",padding:12,font:{size:11}}},title:{display:true,text:"Validation Verdicts",color:"#e2e8f0"}}}
-    });
-  }
-}
-
-function sort(key, colIdx) {
-  // simplified sort — just for score table
-  const dir = currentSort.col === colIdx ? -currentSort.dir : 1;
-  currentSort = {col: colIdx, dir};
-  scoreData.sort((a,b) => {
-    const av = parseFloat(a[Object.keys(a)[colIdx]]) || 0;
-    const bv = parseFloat(b[Object.keys(b)[colIdx]]) || 0;
-    return dir * (av - bv);
-  });
-  renderScoreTable();
-}
-
-function matchKnown() {
-  if (!currentJobId) return;
-  const btn = document.getElementById("matchKnownBtn");
-  btn.disabled = true;
-  btn.textContent = "Matching...";
-  const form = new FormData();
-  form.append("job_id", currentJobId);
-  form.append("threshold", (parseInt(document.getElementById("known_threshold").value) / 100).toString());
-  const knownFileEl = document.getElementById("known_fasta");
-  if (knownFileEl && knownFileEl.files[0]) {
-    form.append("known_fasta", knownFileEl.files[0]);
-  }
-  fetch("/api/match-known", {method: "POST", body: form})
-    .then(r => r.json())
-    .then(d => {
-      btn.disabled = false;
-      btn.textContent = "Match Against Known DB (" + (parseInt(document.getElementById("known_threshold").value)) + "% identity)";
-      if (!d.ok) { alert(d.error || "Matching failed"); return; }
-      const container = document.getElementById("knownResults");
-      if (!d.matches || !d.matches.length) {
-        container.innerHTML = '<p class="text-muted">No known miRNA matches found above threshold.</p>';
-        return;
-      }
-      let html = '<h3>Known Matches (' + d.total + ')</h3><div class="tbl-wrap"><table><thead><tr>' +
-        '<th>Query ID</th><th>Predicted Seq</th><th>Known miRNA</th><th>Known Seq</th><th>Identity %</th><th>Alignment</th></tr></thead><tbody>';
-      d.matches.forEach(m => {
-        html += '<tr><td>' + esc(m.query_id) + '</td><td>' + esc(m.query_seq) + '</td>' +
-          '<td><strong>' + esc(m.known_id) + '</strong></td><td>' + esc(m.known_seq) + '</td>' +
-          '<td>' + (m.identity * 100).toFixed(1) + '%</td>' +
-          '<td><span style="font-size:.75rem;color:#68d391">' + esc(m.query_seq) + '</span><br>' +
-          '<span style="font-size:.75rem;color:#a0aec0">' + esc(m.known_seq) + '</span></td></tr>';
-      });
-      html += '</tbody></table></div>';
-      container.innerHTML = html;
-    })
-    .catch(err => {
-      btn.disabled = false;
-      btn.textContent = "Match Against Known DB";
-      console.error(err);
-    });
-}
-function resetBtn() {
-  const btn = document.getElementById("runBtn");
-  btn.disabled = false;
-  btn.innerHTML = '<span>▶</span> Run Analysis';
-}
-
-function dlReport() {
-  if (!currentJobId) return;
-  window.open("/api/result/" + currentJobId + "/html", "_blank");
-}
-
-function dlTsv() {
-  if (!currentJobId) return;
-  window.location.href = `/api/result/${currentJobId}/tsv`;
-}
-function dlHtml() {
-  if (!currentJobId) return;
-  window.location.href = `/api/result/${currentJobId}/html`;
-}
-
-// ─── Init ───────────────────────────────────────────────────────────────────
-buildExampleGrid();
 </script>
 </body>
 </html>

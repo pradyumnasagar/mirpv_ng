@@ -1,0 +1,32 @@
+[
+ {
+  "name": "hsa-let-7a-1 (miRBase precursor)",
+  "fasta": ">hsa-let-7a-1\nUGGGAUGAGGUAGUAGGUUGUAUAGUUUUAGGGUCACACCCACCACUGGGAGAUAACUAUACAAUCUACUGUCUUUCCUA\n",
+  "kind": "miRNA"
+ },
+ {
+  "name": "hsa-mir-21 (miRBase precursor)",
+  "fasta": ">hsa-mir-21\nUGUCGGGUAGCUUAUCAGACUGAUGUUGACUGUUGAAUCUCAUGGCAACACCAGUCGAUGGGCUGUCUGACA\n",
+  "kind": "miRNA"
+ },
+ {
+  "name": "hsa-mir-155 (miRBase precursor)",
+  "fasta": ">hsa-mir-155\nCUGUUAAUGCUAAUCGUGAUAGGGGUUUUUGCCUCCAACUGACUCCUACAUAUUAGCAUUAACAG\n",
+  "kind": "miRNA"
+ },
+ {
+  "name": "hsa-mir-16-1 (miRBase precursor)",
+  "fasta": ">hsa-mir-16-1\nGUCAGCAGUGCCUUAGCAGCACGUAAAUAUUGGCGUUAAGAUUCUAAAAUUAUCUCCAGUAUUAACUGUGCUGCUGAAGUAAGGUUGAC\n",
+  "kind": "miRNA"
+ },
+ {
+  "name": "tRNA Homo_sapiens_tRNA-Ala-AGC-17-1 (negative control)",
+  "fasta": ">tRNA_Homo_sapiens_tRNA-Ala-AGC-17-1\nGGGGAAUUAGCGCAAGUGGUAGAGUGCUUGCUUAGCAUGCAAGAGGUAGUGGGAUCGAUGCCCACAUUCUCCA\n",
+  "kind": "negative"
+ },
+ {
+  "name": "chr5 genomic hairpin (negative control)",
+  "fasta": ">chr5_36692220-36692320\nUUUCAUUUAAGCCCAUGAGGAGCUGUUAGCUAAAGAAGUGGAAAACAAACAUGAGA\n",
+  "kind": "negative"
+ }
+]

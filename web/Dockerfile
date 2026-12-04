@@ -13,6 +13,7 @@ COPY app.py ./
 COPY mirpv_ng/ mirpv_ng/
 COPY models/ models/
 COPY templates/ templates/
+COPY examples.json ./
 RUN mkdir -p results uploads && RNAfold --version
 
 EXPOSE 8080
