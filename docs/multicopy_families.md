@@ -13,14 +13,27 @@ Method: reads mapping to 2–10 loci are clustered into loci and joined into fam
 | AlreadyCalled | a copy is already a main finalist |
 | Reject-* | weak 5′ signature or low RF |
 
-Check on the simulated library (rep 1, truth known):
+Each copy is scored exactly like the main pipeline (windows of ±70 and ±100 nt around the mature 5′ end, window 120, step 3, best hairpin), so the scores are comparable with the main calls.
+
+Check on the simulated library (rep 1, truth known; only families that are not already main finalists):
 
 | Label | Families | Overlap an expressed MirGeneDB miRNA | Decoy (tRNA / other ncRNA / degradation) |
 |---|---|---|---|
-| Multi-copy-High | 1 | 1 | 0 |
-| Multi-copy-ReadsOnly | 41 | 22 | 19 |
+| Multi-copy-High | 38 | 24 | 14 |
+| Multi-copy-Possible | 25 | 5 | 20 |
+| Multi-copy-ReadsOnly | 9 | 0 | 9 |
 
-ReadsOnly is therefore a lower-confidence tier (about half are real) and must be reported as "candidate", not as a miRNA call.
+So "High" is about 63% real and the lower tiers are mostly decoys. These are candidate lists for follow-up, not miRNA calls.
 
-Cervical libraries: the Novel-1 read family (8–10 copies, 21–242 pooled reads per library) is detected as Multi-copy-ReadsOnly in every finished library. Its best-copy RF is only 0.02, and scanning 169 flank-size windows around the chr5, chr14 and chr1 copies gives at most 0.18. Novel-2 (best 0.23 over its flank scan) is below the 0.274 threshold too.
-So the v1.1 classifier does not recognise either locus as a pre-miRNA hairpin. The reads support them, the classifier does not.
+## Window size matters
+
+Scoring the Novel loci with the pipeline's own scorer over pads 40–150 nt and offsets of ±20 nt:
+
+| Locus | pad 40 | 50 | 60 | 70 | 85 | 100 | 120–150 |
+|---|---|---|---|---|---|---|---|
+| Novel-1 chr5 | 0.03 | 0.06 | 0.16 | 0.33 | 0.46 | 0.46 | 0.46 |
+| Novel-2 chr7 | 0.03 | 0.16 | 0.06 | 0.29 | 0.42 | 0.64 | 0.65 |
+| Novel-1 chr14 | 0.01 | 0.01 | 0.02 | 0.02 | 0.02 | 0.03 | 0.03 |
+
+Small windows cut the hairpin and the score collapses; ±100 nt (already used by the pipeline) recovers it. With ±100, Novel-2 is at 0.66 (above the 0.65 Novel-High cutoff) and Novel-1 chr5 is at 0.46 (Possible). They are lost in the main run only because each copy has too few reads (LowDepth), which the multi-copy stage fixes.
+In the cervical libraries finished so far, Novel-1's family is Multi-copy-Possible (best copy 0.51, on chr17) in all of them.

@@ -89,16 +89,13 @@ def load_finalist_loci(path):
 
 def run(args):
     import pysam
-    from mirpv_ng.classifier import HairpinClassifier
-    clf = HairpinClassifier(model_path=args.model, species="hsa", feature_set="extended", max_hairpin_len=220,
-                            max_seq_only_len=5000, window_len=100, step=20, tier1_min_pairs=18,
-                            tier1_min_mfe=-15.0, tier2_enabled=True)
     G = pysam.FastaFile(args.genome_fasta)
     fin = load_finalist_loci(args.strict_finalists_tsv)
     multi = read_multi_alignments(args.bowtie_txt, args.max_copies)
     fams = build_families(multi)
     Path(args.outdir).mkdir(parents=True, exist_ok=True)
     frows, crows = [], []
+    cand_rows, fam_info = [], {}
     for i, F in enumerate(fams, 1):
         depth = len(F["reads"]); ncopy = len(F["loci"])
         if ncopy < 2 or ncopy > args.max_copies or depth < args.min_depth:
@@ -126,23 +123,49 @@ def run(args):
             m5 = max(cnt, key=lambda k: cnt[k])
             ln_m = mlen
             ms, me = m5, m5 + ln_m
-            ws, we = ms - 60, me + 60
-            ws = max(0, ws)
-            if we > G.get_reference_length(c):
-                continue
-            seq = G.fetch(c, ws, we).upper()
-            if s == "-":
-                seq = revcomp(seq)
-            seq = seq.replace("T", "U")
-            out = clf.score_sequence_record("x", seq)
-            sc = max((float(r.get("rf_score", 0) or 0) for r in out), default=0.0)
-            called = any(a < we and b > ws for a, b in fin.get((c, s), []))
-            copies.append(dict(family=i, chrom=c, strand=s, mature_start0=ms, mature_end0=me, window_start0=ws, window_end0=we,
-                               rf_score=round(sc, 4), in_main_finalist=int(called)))
-            if best is None or sc > best:
-                best = sc
+            center = ms if s == "+" else me - 1
+            copies.append(dict(family=i, chrom=c, strand=s, mature_start0=ms, mature_end0=me, center0=center,
+                               rf_score=0.0, in_main_finalist=0, window_start0=0, window_end0=0))
         if not copies:
             continue
+        cand_rows.extend(copies)
+        fam_info[i] = (F, copies, ncopy, depth, mlen, frac)
+    # ---- score all copies with the same Stage 9 settings as the main pipeline (pads 70/100, window 120, step 3)
+    import subprocess, sys
+    wd = Path(args.outdir) / "_score"; wd.mkdir(parents=True, exist_ok=True)
+    hdr = ["candidate_id", "sample_id", "chrom", "start0", "end0", "strand", "peak_center0", "pad", "island_id", "anchor_type",
+           "depth_raw", "cpm", "len_mode", "frac_20_24", "dominance", "prec5p", "start_entropy", "repeat_class"]
+    with open(wd / "cand.tsv", "w", newline="") as ft, open(wd / "cand.fa", "w") as ff_:
+        wt = csv.writer(ft, delimiter="\t", lineterminator="\n"); wt.writerow(hdr)
+        for k, c in enumerate(cand_rows):
+            for pad in (70, 100):
+                ws, we = c["center0"] - pad, c["center0"] + pad + 1
+                if ws < 0 or we > G.get_reference_length(c["chrom"]):
+                    continue
+                seq = G.fetch(c["chrom"], ws, we).upper()
+                if c["strand"] == "-":
+                    seq = revcomp(seq)
+                cid = f"mc{k}|{c['chrom']}|{c['center0']}|pad{pad}"
+                wt.writerow([cid, "mc", c["chrom"], ws, we, c["strand"], c["center0"], pad, f"mc{k}", "Multi", 0, 0, 0, 0, 0, 0, 0, "None"])
+                ff_.write(f">{cid}\n{seq}\n")
+    subprocess.run([sys.executable, "-m", "mirpv_ng.cli", "candidates-to-scored", "--candidates-tsv", str(wd / "cand.tsv"),
+                    "--candidates-fa", str(wd / "cand.fa"), "--model", args.model, "--outdir", str(wd / "out"), "--sample-id", "mc",
+                    "--species", "hsa", "--feature-set", "extended", "--tier2", "--window-len", "120", "--step", "3",
+                    "--threads", str(args.threads), "--best-hairpin", "max"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    score = {}
+    with open(wd / "out" / "candidates.scored.tsv") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            k = int(r["candidate_id"].split("|")[0][2:])
+            try:
+                score[k] = max(score.get(k, 0.0), float(r["rf_score"]))
+            except ValueError:
+                continue
+    for k, c in enumerate(cand_rows):
+        c["rf_score"] = round(score.get(k, 0.0), 4)
+    for i, (F, copies, ncopy, depth, mlen, frac) in fam_info.items():
+        for c in copies:
+            c["in_main_finalist"] = int(any(c["mature_start0"] - 100 < b and c["mature_end0"] + 100 > a for a, b in fin.get((c["chrom"], c["strand"]), [])))
+        best = max(c["rf_score"] for c in copies)
         ncalled = sum(c["in_main_finalist"] for c in copies)
         if ncalled > 0:
             label = "AlreadyCalled"
@@ -163,9 +186,9 @@ def run(args):
     ff = ["family", "label", "copies", "pooled_depth", "modal_len", "modal_5p_frac", "best_rf", "top_read", "loci"]
     with open(Path(args.outdir) / "multicopy_families.tsv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=ff, delimiter="\t"); w.writeheader(); w.writerows(frows)
-    cf = ["family", "chrom", "strand", "mature_start0", "mature_end0", "window_start0", "window_end0", "rf_score", "in_main_finalist"]
+    cf = ["family", "chrom", "strand", "mature_start0", "mature_end0", "center0", "rf_score", "in_main_finalist"]
     with open(Path(args.outdir) / "multicopy_copies.tsv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cf, delimiter="\t"); w.writeheader(); w.writerows(crows)
+        w = csv.DictWriter(f, fieldnames=cf, delimiter="\t", extrasaction="ignore"); w.writeheader(); w.writerows(crows)
     cnt = collections.Counter(r["label"] for r in frows)
     json.dump(dict(multi_reads=len(multi), families_considered=len(frows), labels=dict(cnt)), open(Path(args.outdir) / "qc_multicopy.json", "w"))
     print(f"[multicopy] {len(multi)} multi-mapping reads, {len(frows)} families: {dict(cnt)}")
@@ -179,6 +202,7 @@ def build_argparser():
     ap.add_argument("--model", required=True)
     ap.add_argument("--strict-finalists-tsv", default=None)
     ap.add_argument("--outdir", required=True)
+    ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--max-copies", type=int, default=10)
     ap.add_argument("--min-depth", type=int, default=10)
     ap.add_argument("--min-5p-frac", type=float, default=0.5)

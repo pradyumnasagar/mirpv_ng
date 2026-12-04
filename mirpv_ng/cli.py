@@ -953,6 +953,7 @@ def build_parser() -> argparse.ArgumentParser:
     smc.add_argument("--model", required=True)
     smc.add_argument("--strict-finalists-tsv", default=None)
     smc.add_argument("--outdir", required=True)
+    smc.add_argument("--threads", type=int, default=8)
     smc.add_argument("--max-copies", type=int, default=10)
     smc.add_argument("--min-depth", type=int, default=10)
     smc.add_argument("--min-5p-frac", type=float, default=0.5)

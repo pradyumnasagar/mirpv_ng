@@ -68,7 +68,7 @@ run s11_finalists python -m mirpv_ng.cli peaks-to-finalists --peaks-scored-tsv $
   --outdir $OD/11 --sample-id $S "${S11X[@]}"
 if [[ -z "${LEGACY:-}" && -z "${NO_MULTICOPY:-}" ]]; then   # separate multi-copy family report; main calls are not changed
   run s115_multicopy python -m mirpv_ng.cli multicopy --bowtie-txt $OD/01/$S.bowtie.txt --genome-fasta $GENOME_FASTA \
-    --model $RF_MODEL --strict-finalists-tsv $OD/11/strict_finalists.tsv --outdir $OD/11/multicopy; fi
+    --model $RF_MODEL --strict-finalists-tsv $OD/11/strict_finalists.tsv --outdir $OD/11/multicopy --threads $T; fi
 NF=$(python -c "import json;print(json.load(open('$OD/11/qc_stage11.json'))['strict_finalists'])")
 if [[ "$NF" == "0" ]]; then echo "No strict finalists; stopping after stage 11 ($OD/11)"; exit 0; fi
 run s12_struct python -m mirpv_ng.cli finalists-to-struct --strict-finalists-tsv $OD/11/strict_finalists.tsv --candidates-fa $CF --outdir $OD/12 --sample-id $S --threads $T
