@@ -72,8 +72,11 @@ run s12m_mature python -m mirpv_ng.cli predict-mature --mature-model $MATURE_MOD
   --rnafold-bin RNAfold --lengths 18,19,20,21,22,23,24 --max-per-arm 40 --min-paired-context 4 --loop-buffer 0 \
   --fallback-loop-buffer 10 --fallback-max-per-arm 160 --fallback-min-paired-context 0
 run s13_final python -m mirpv_ng.cli final-candidates --candidates-struct-tsv $OD/12/candidates_struct.tsv --mature-tsv $OD/12m/mature.tsv --outdir $OD/13 --sample-id $S
+if [[ -z "${LEGACY:-}" ]]; then
+  run s136_read_mature python -m mirpv_ng.cli read-mature --strict-finalists-tsv $OD/11/strict_finalists.tsv \
+    --placed-reads $OD/01/placed_reads.tsv.gz --out $OD/13/mature_reads.tsv; fi
 run s14_report python -m mirpv_ng.cli final-report --final-candidates-tsv $OD/13/final_candidates.tsv --outdir $OD/14 --sample-id $S \
   --known-early-tsv $OD/02/peaks.known_early.tsv \
   --rejects $OD/01/rejects.tsv $OD/09/rejects.tsv $OD/095/rejects.tsv $OD/10/rejects.tsv $OD/11/rejects.tsv $OD/12/rejects.tsv $OD/13/rejects.tsv \
   --qc-json $OD/01/qc.json $OD/03/qc_filter.json $OD/09/qc_stage2.json $OD/095/qc_stage2p5.json $OD/10/qc_stage10.json $OD/11/qc_stage11.json $OD/12/qc_stage12.json $OD/13/qc_stage13.json
-echo "DONE: finalists $OD/11/strict_finalists.tsv, report $OD/14, timing $TIM"
+echo "DONE: finalists $OD/11/strict_finalists.tsv, read-based matures $OD/13/mature_reads.tsv, report $OD/14, timing $TIM"

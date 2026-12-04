@@ -945,6 +945,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sample label (default: derived from BAM filename)")
     s135.set_defaults(func=cmd_confirm_mature)
 
+    # ------ Stage 13.6: read-based mature identification -----
+    srm = sub.add_parser("read-mature",
+        help="Stage 13.6: read-based mature/star identification for strict finalists (dominant arm, modal 5' end)")
+    srm.add_argument("--strict-finalists-tsv", required=True)
+    srm.add_argument("--placed-reads", required=True, help="placed_reads.tsv.gz from fastq-to-peaks --placed-reads-out")
+    srm.add_argument("--out", required=True)
+    srm.set_defaults(func=lambda a: __import__("mirpv_ng.read_mature", fromlist=["run"]).run(a))
+
     # ------ stage14_report ------
     s14 = sub.add_parser("final-report", help="Stage 14: final summary + merged rejects (auditable)")
     s14.add_argument("--final-candidates-tsv", required=True)

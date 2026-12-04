@@ -1,0 +1,18 @@
+[
+ {
+  "arm_correct": 0.942,
+  "exact": 0.924,
+  "pm1": 0.927,
+  "pm2": 0.927,
+  "n_loci": 3324,
+  "data": "simulated (3 libraries)"
+ },
+ {
+  "arm_correct": 0.893,
+  "exact": 0.859,
+  "pm1": 0.887,
+  "pm2": 0.89,
+  "n_loci": 3425,
+  "data": "cervical real (8 libraries, loci pooled)"
+ }
+]

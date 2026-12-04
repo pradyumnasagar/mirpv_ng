@@ -47,14 +47,14 @@
     <textarea id="fasta" placeholder="&gt;my_candidate&#10;UGGGAUGAGGUAGUAGGUUGUAUAGUUUUAGGGUCACACCCACCACUGGGAGAUAACUAUACAAUCUACUGUCUUUCCUA"></textarea>
     <div class="row">
       <input type="file" id="file" accept=".fa,.fasta,.fas,.fna">
-      <label><input type="checkbox" id="mature"> Also predict the mature miRNA position (experimental; see note in results)</label>
+      <label><input type="checkbox" id="mature"> Also predict the mature miRNA position from sequence alone (rough guess; see accuracy note in results)</label>
     </div>
     <div class="row"><button id="run" type="button">Score sequences</button><button id="clear" type="button" class="secondary">Clear</button></div>
     <div id="status" role="status"></div>
   </section>
   <section id="results" hidden>
     <h2>2. Results</h2>
-    <p class="hint">Labels: <b>High-confidence pre-miRNA</b> = score ≥ {{ high }} (the cutoff the sRNA-seq pipeline uses for novel calls); <b>Possible pre-miRNA</b> = {{ possible }}–{{ high }} (above the model's decision threshold, the same as the command-line <code>pred_label</code>; may not be a true miRNA); <b>Unlikely to be a pre-miRNA</b> = below {{ possible }}. The model was trained on Drosha/Dicer-trimmed precursors (~60 nt): long flanks lower the score. Positions are 1-based within your input sequence. Mature-position predictions are experimental: on miRBase stem-loops they are often shifted by a few nucleotides or placed on the wrong arm.</p>
+    <p class="hint">Labels: <b>High-confidence pre-miRNA</b> = score ≥ {{ high }} (the cutoff the sRNA-seq pipeline uses for novel calls); <b>Possible pre-miRNA</b> = {{ possible }}–{{ high }} (above the model's decision threshold, the same as the command-line <code>pred_label</code>; may not be a true miRNA); <b>Unlikely to be a pre-miRNA</b> = below {{ possible }}. The model was trained on Drosha/Dicer-trimmed precursors (~60 nt): long flanks lower the score. Positions are 1-based within your input sequence. Mature-position predictions use structure only (no reads) and are a rough guess: on MirGeneDB precursors the ranker picks the correct arm 54% of the time and the exact 5′ end 43% of the time; on miRBase stem-loops (longer flanks) the exact 5′ end is right in under 1% of cases. For reliable mature calls, run the sRNA-seq pipeline, which assigns the mature from reads (correct arm 89–94%, exact 5′ end 86–92%).</p>
     <div class="row"><a id="download" href="#"><button type="button" class="secondary">Download TSV</button></a></div>
     <div style="overflow-x:auto; margin-top:10px">
       <table>

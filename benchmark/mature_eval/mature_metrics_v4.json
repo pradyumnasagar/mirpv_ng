@@ -1,0 +1,18 @@
+{
+ "MirGeneDB precursor": {
+  "n": 469,
+  "predicted": 469,
+  "dominant_arm_correct": 0.544,
+  "five_prime_exact": 0.429,
+  "within_1nt": 0.531,
+  "within_2nt": 0.539
+ },
+ "miRBase stem-loop": {
+  "n": 462,
+  "predicted": 462,
+  "dominant_arm_correct": 0.509,
+  "five_prime_exact": 0.004,
+  "within_1nt": 0.011,
+  "within_2nt": 0.019
+ }
+}
